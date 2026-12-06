@@ -1,0 +1,48 @@
+name: Build and publish AbfuhrInfoLokal release
+on:
+  push:
+    tags: ['*-beta.*']
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'For Prod only: exact version tag (explicit release approval)'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  quality:
+    uses: ./.github/workflows/validate.yml
+  release:
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Validate release metadata and explicit approval
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_TYPE" == tag ]]
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$CONFIRM" == "$GITHUB_REF_NAME" ]]
+          else
+            [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          fi
+          python scripts/build.py --tag "$GITHUB_REF_NAME" --check
+      - name: Build both release assets
+        run: python scripts/build.py --tag "$GITHUB_REF_NAME"
+      - name: Publish new release or verify identical existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/publish_release.py "$GITHUB_REF_NAME"

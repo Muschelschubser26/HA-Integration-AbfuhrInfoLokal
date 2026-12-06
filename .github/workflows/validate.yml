@@ -1,0 +1,42 @@
+name: Validate AbfuhrInfoLokal
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install pytest voluptuous Pillow python-dateutil==2.9.0.post0 PyYAML playwright aiohttp
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          python -m compileall -q custom_components scripts
+          python scripts/sync_ui_buttons.py --check
+          python -m zipfile -e Tests/Regressionstests.zip "$RUNNER_TEMP/abfuhr-tests"
+          ABFUHR_ROOT="$GITHUB_WORKSPACE" pytest -q "$RUNNER_TEMP/abfuhr-tests"
+          ABFUHR_ROOT="$GITHUB_WORKSPACE" node "$RUNNER_TEMP/abfuhr-tests/test_cards.cjs"
+          ABFUHR_ROOT="$GITHUB_WORKSPACE" node "$RUNNER_TEMP/abfuhr-tests/test_navigation.mjs"
+          find custom_components/abfuhrinfolokal/www -type f \( -name '*.js' -o -name '*.mjs' \) -exec node --check {} \;
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
