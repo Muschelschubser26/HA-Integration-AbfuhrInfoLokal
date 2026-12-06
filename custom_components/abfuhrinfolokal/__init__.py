@@ -1,7 +1,11 @@
 """Config entry lifecycle, local storage and card registration."""
+from homeassistant.helpers import config_validation as cv
+
 from .frontend import async_register_frontend
 from .const import DOMAIN,PLATFORMS,REVISION
 from .runtime import Runtime
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass, config):
     await async_register_frontend(hass)
