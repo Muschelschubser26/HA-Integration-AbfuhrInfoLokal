@@ -2,7 +2,7 @@
 
 # AbfuhrInfoLokal
 
-**Version 0.1.0 – Erste stabile Veröffentlichung**
+**Version 0.1.1 – Stabile Veröffentlichung**
 
 [English](https://github.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal/blob/main/README_EN.md)
 

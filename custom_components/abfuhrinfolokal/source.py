@@ -41,7 +41,7 @@ def validate_url(value):
 async def download(hass,value):
   """Follow bounded HTTP(S) redirects only; never log the URL or query."""
   validate_url(value)
-  headers={'User-Agent':'Mozilla/5.0 (compatible; AbfuhrInfoLokal/0.1.0; Home Assistant)','Accept':'text/calendar, application/zip, application/octet-stream, */*;q=0.5'}
+  headers={'User-Agent':'Mozilla/5.0 (compatible; AbfuhrInfoLokal/0.1.1; Home Assistant)','Accept':'text/calendar, application/zip, application/octet-stream, */*;q=0.5'}
   async with asyncio.timeout(30):
    for _ in range(6):
     async with async_get_clientsession(hass).get(value,allow_redirects=False,headers=headers) as r:
