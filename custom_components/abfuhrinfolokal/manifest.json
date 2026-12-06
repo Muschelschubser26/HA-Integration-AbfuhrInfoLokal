@@ -1,6 +1,9 @@
 {
   "domain": "abfuhrinfolokal",
   "name": "AbfuhrInfoLokal",
+  "categories": [
+    "local_services"
+  ],
   "codeowners": [
     "@Muschelschubser26"
   ],
