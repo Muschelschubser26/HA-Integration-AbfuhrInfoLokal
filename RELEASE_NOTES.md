@@ -1,5 +1,5 @@
 # AbfuhrInfoLokal 0.1.0
 
-Erste stabile Veröffentlichung auf Basis der getesteten Beta R0013. Nutzertests erfolgreich gemeldet. Icon, Banner, Karten und bestehende Konfiguration bleiben erhalten. HACS-Asset: `HA-Integration-AbfuhrInfoLokal.zip`. Prod-Tag `0.1.0`, kein Prerelease.
+Erste stabile Veröffentlichung. Abfuhrtermine direkt in Home Assistant verwalten, anzeigen und überwachen. Drei individuell konfigurierbare Dashboard-Karten, Abfuhrerinnerungen und optionale automatische Kalenderaktualisierung.
 
-First stable release based on Beta R0013. User acceptance tests passed. Existing configuration, cards and branding are retained. GitHub/HACS live publication verification pending.
+First stable release. Manage, display and monitor waste collection dates directly in Home Assistant. Three customisable dashboard cards, collection reminders and optional automatic calendar updates.
