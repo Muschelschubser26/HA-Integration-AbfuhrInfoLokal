@@ -1,0 +1,776 @@
+{
+  "title": "AbfuhrInfoLokal",
+  "config": {
+    "step": {
+      "source": {
+        "title": "Calendar and data sources",
+        "description": "Select the source.",
+        "data": {
+          "source": "Source:"
+        },
+        "submit": "Next"
+      },
+      "location": {
+        "title": "Select source",
+        "description": "Choose a local calendar or enter a file path or URL.",
+        "data": {
+          "location": "Calendar, file path or URL:"
+        },
+        "submit": "Next"
+      },
+      "no_calendar": {
+        "title": "No local calendar",
+        "description": "Create a local calendar in Home Assistant or select calendar.",
+        "data": {},
+        "submit": "Back"
+      },
+      "import_error": {
+        "title": "Import failed",
+        "description": "Check file, path, calendar or URL.\n\nCause: {detail}\n\nExisting data was not changed.",
+        "data": {},
+        "submit": "Back"
+      },
+      "member": {
+        "title": "Select calendar",
+        "description": "Select an calendar file.",
+        "data": {
+          "member": "Calendar:"
+        },
+        "submit": "Next"
+      },
+      "mapping": {
+        "title": "Map waste types",
+        "description": "Review and confirm suggestions.  \nOriginal titles: {titles}",
+        "data": {},
+        "submit": "Next"
+      },
+      "preview": {
+        "title": "Import preview",
+        "description": "Collections from today: {count} (New: {new})  \n{first} - {last}\n\nWaste types:\n\n{types}\n\nExisting: {existing}  \nChanged: {changed}\n\nPast dates ignored: {past}\n\nWith the option enabled, existing events are retained. Otherwise matching future events are updated; historical events are preserved.",
+        "data": {
+          "confirm": "Confirm import",
+          "ignore_existing": "Ignore existing collections:"
+        },
+        "submit": "Import"
+      },
+      "location_file": {
+        "title": "Import local calendar file",
+        "description": "Upload a file or enter an existing local file path.",
+        "data": {
+          "location": "Local file path (optional):",
+          "file": "Upload file:"
+        },
+        "submit": "Next"
+      },
+      "location_calendar": {
+        "title": "Configure local calendar",
+        "description": "Select the local Home Assistant calendar containing the collection dates.",
+        "data": {
+          "location": "Calendar:"
+        },
+        "submit": "Next"
+      },
+      "location_url": {
+        "title": "Import calendar from URL",
+        "description": "Select a favourite or enter a calendar address.",
+        "data": {
+          "favorite": "Favourites:",
+          "location": "URL:",
+          "save_favorite": "Save as favourite:"
+        },
+        "submit": "Next"
+      },
+      "favorite_import_name": {
+        "title": "Add new favourite",
+        "data": {
+          "name": "Name:"
+        },
+        "submit": "Next"
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured"
+    },
+    "error": {
+      "invalid_address": "No valid calendar found.",
+      "invalid_favorite_name": "Enter a unique name."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AbfuhrInfoLokal - Configuration",
+        "menu_options": {
+          "waste_menu": "Waste types",
+          "images": "Image management",
+          "times": "Collection times",
+          "reminders": "Information and reminders",
+          "dashboard": "Cards – settings",
+          "history": "Data management",
+          "about": "About",
+          "source_menu": "Calendar and data sources"
+        }
+      },
+      "source": {
+        "title": "Calendar and data sources",
+        "description": "Select the source.",
+        "data": {
+          "source": "Source:"
+        },
+        "submit": "Next"
+      },
+      "location": {
+        "title": "Select source",
+        "description": "Choose a local calendar or enter a file path or URL.",
+        "data": {
+          "location": "Calendar, file path or URL:"
+        },
+        "submit": "Next"
+      },
+      "no_calendar": {
+        "title": "No local calendar",
+        "description": "Create a local calendar in Home Assistant or select calendar.",
+        "data": {},
+        "submit": "Back"
+      },
+      "import_error": {
+        "title": "Import failed",
+        "description": "Check file, path, calendar or URL.\n\nCause: {detail}\n\nExisting data was not changed.",
+        "data": {},
+        "submit": "Back"
+      },
+      "member": {
+        "title": "Select calendar",
+        "description": "Select an calendar file.",
+        "data": {
+          "member": "Calendar:"
+        },
+        "submit": "Next"
+      },
+      "mapping": {
+        "title": "Map waste types",
+        "description": "Review and confirm suggestions.  \nOriginal titles: {titles}",
+        "data": {},
+        "submit": "Next"
+      },
+      "preview": {
+        "title": "Import preview",
+        "description": "Collections from today: {count} (New: {new})  \n{first} - {last}\n\nWaste types:\n\n{types}\n\nExisting: {existing}  \nChanged: {changed}\n\nPast dates ignored: {past}\n\nWith the option enabled, existing events are retained. Otherwise matching future events are updated; historical events are preserved.",
+        "data": {
+          "confirm": "Confirm import",
+          "ignore_existing": "Ignore existing collections:"
+        },
+        "submit": "Import"
+      },
+      "types": {
+        "title": "Waste types",
+        "description": "Select waste type.",
+        "data": {
+          "type": "Waste type:"
+        },
+        "submit": "Next"
+      },
+      "type_detail": {
+        "title": "Edit waste type",
+        "description": "Custom name, color and cutoff.",
+        "data": {
+          "name": "Display name:",
+          "color": "Color (hex):",
+          "cutoff": "Collection cutoff:",
+          "mode": "Completion mode:",
+          "control_missed": "Missed collection",
+          "control_confirm": "Confirm collection",
+          "control_undo": "Reset status"
+        },
+        "submit": "Save"
+      },
+      "rules": {
+        "title": "Add recognition rule",
+        "data": {
+          "pattern": "Search term:",
+          "field": "Calendar field:",
+          "type": "Waste type:",
+          "exact": "Exact match:"
+        },
+        "submit": "Save",
+        "description": "",
+        "data_description": {
+          "exact": "Without exact matching, the search term also matches within a word. * and ? are wildcards."
+        }
+      },
+      "times": {
+        "title": "Collection times",
+        "description": "Default cutoff and completion mode.",
+        "data": {
+          "cutoff": "Collection cutoff:",
+          "mode": "Completion mode:"
+        },
+        "submit": "Save"
+      },
+      "reminders": {
+        "title": "Information and reminders",
+        "menu_options": {
+          "warning": "Calendar monitoring",
+          "reminder_edit": "View and edit reminders",
+          "reminder_add": "Add new reminder",
+          "reminder_delete": "Delete reminders",
+          "auto_update": "Automatic calendar update"
+        }
+      },
+      "history": {
+        "title": "Data management",
+        "menu_options": {
+          "history_settings": "Collection history",
+          "backup_create": "Create backup",
+          "backup_restore": "Restore backup",
+          "history_delete": "Delete collection history",
+          "types_reset": "Reset waste types",
+          "full_reset": "Reset AbfuhrInfoLokal completely"
+        },
+        "description": "{status}"
+      },
+      "about": {
+        "title": "About",
+        "description": "Version: {version}  \nRevision: {revision}  \nEnvironment: {stage}  \nDeveloper: Muschelschubser26 & ChatGPT  \nSupport: [Support@gehtdoch.eu](mailto:Support@gehtdoch.eu)",
+        "data": {},
+        "submit": "Back"
+      },
+      "waste_menu": {
+        "title": "Waste types",
+        "menu_options": {
+          "types": "Edit waste types",
+          "rules_menu": "Advanced recognition rules"
+        }
+      },
+      "images": {
+        "title": "Image management",
+        "menu_options": {
+          "image_assign": "Assign bin image",
+          "image_delete": "Delete custom images"
+        }
+      },
+      "image_detail": {
+        "title": "Select bin image",
+        "data": {
+          "image": "Bin image:"
+        },
+        "submit": "Save",
+        "description": "Select the desired image directly."
+      },
+      "dashboard": {
+        "title": "Cards – settings",
+        "menu_options": {
+          "dashboard_view": "Card appearance",
+          "dashboard_minimal": "Minimal view",
+          "dashboard_compact": "Compact overview",
+          "dashboard_preview": "Collection preview",
+          "status_icons": "Status icons"
+        }
+      },
+      "image_upload": {
+        "title": "Upload your own image",
+        "data": {
+          "name": "Image name:",
+          "file": "Image file:"
+        },
+        "submit": "Next",
+        "description": "PNG, JPG or WebP, up to 5 MB."
+      },
+      "image_confirm": {
+        "title": "Image preview",
+        "data": {},
+        "submit": "Save",
+        "description": "![Preview]({image})"
+      },
+      "rule_remove": {
+        "title": "Remove recognition rule",
+        "data": {
+          "rule": "Rule:"
+        },
+        "submit": "Next"
+      },
+      "rule_confirm": {
+        "title": "Remove rule",
+        "data": {
+          "confirm": "Confirm removal"
+        },
+        "submit": "Save",
+        "description": "Remove selected rule?"
+      },
+      "mapping_reset": {
+        "title": "Reset mappings",
+        "data": {
+          "confirm": "Confirm reset"
+        },
+        "submit": "Save",
+        "description": "Reset all confirmed mappings? Calendar data is retained."
+      },
+      "empty_list": {
+        "title": "No entries available",
+        "data": {},
+        "submit": "Back",
+        "description": "No matching entries are available."
+      },
+      "warning": {
+        "title": "Calendar monitoring",
+        "data": {
+          "warning_enabled": "Enable calendar monitoring:",
+          "warning_amount": "Warning threshold:",
+          "warning_unit": "Monitor based on:",
+          "warning_scope": "Monitoring scope:",
+          "warning_repeat": "Repeat warning:",
+          "warning_channels": "Notification types:",
+          "warning_mobile_targets": "Mobile devices:",
+          "warning_script_targets": "Home Assistant scripts:"
+        },
+        "submit": "Save"
+      },
+      "warning_target": {
+        "title": "Notification target",
+        "data": {
+          "target": "Target:"
+        },
+        "submit": "Save"
+      },
+      "reminder_edit": {
+        "title": "View and edit reminders",
+        "data": {
+          "reminder": "Reminder:"
+        },
+        "submit": "Next"
+      },
+      "reminder_detail": {
+        "title": "Edit reminder",
+        "data": {
+          "name": "Reminder name:",
+          "types": "Waste types:",
+          "lead": "Lead time (days):",
+          "time": "Time:",
+          "enabled": "Enable reminder:",
+          "suppress_confirmed": "Suppress after confirmed collection:",
+          "channels": "Notification types:",
+          "mobile_targets": "Mobile devices:",
+          "script_targets": "Home Assistant scripts:"
+        },
+        "submit": "Save"
+      },
+      "reminder_target": {
+        "title": "Notification target",
+        "data": {
+          "target": "Target:"
+        },
+        "submit": "Save"
+      },
+      "reminder_delete": {
+        "title": "Delete reminders",
+        "data": {
+          "reminder": "Reminders:"
+        },
+        "submit": "Next"
+      },
+      "reminder_delete_confirm": {
+        "title": "Delete reminder",
+        "data": {
+          "confirm": "Confirm deletion"
+        },
+        "submit": "Delete",
+        "description": "Delete selected reminder?"
+      },
+      "history_settings": {
+        "title": "Collection history",
+        "menu_options": {
+          "history_filter": "View collection history",
+          "history_config": "Configure retention",
+          "replacement_select": "Set replacement date",
+          "missed_close": "Close missed collection"
+        }
+      },
+      "backup_create": {
+        "title": "Create backup",
+        "data": {
+          "confirm": "Create backup"
+        },
+        "submit": "Create backup",
+        "description": "Location: {path}  \n\nLast backup: {date}  \nSize (bytes): {size}  \n\nIncludes configuration, calendar snapshots, history, collection status, reminders and custom images. Replaces the previous manual backup."
+      },
+      "backup_done": {
+        "title": "Backup created",
+        "data": {},
+        "submit": "Back",
+        "description": "The local backup was created."
+      },
+      "backup_restore": {
+        "title": "Restore backup",
+        "data": {
+          "confirm": "Confirm restore",
+          "backup_kind": "Select backup:"
+        },
+        "submit": "Save",
+        "description": "Restore backup from {date}? The current state will be backed up separately first."
+      },
+      "calendar_delete": {
+        "title": "Delete calendar data",
+        "data": {
+          "confirm": "Confirm deletion"
+        },
+        "submit": "Delete",
+        "description": "Delete imported events? Settings and original files are retained."
+      },
+      "calendar_readonly": {
+        "title": "Local calendar",
+        "data": {},
+        "submit": "Back",
+        "description": "The selected Home Assistant calendar is read-only. Original events are never deleted here."
+      },
+      "history_delete": {
+        "title": "Delete collection history",
+        "data": {
+          "confirm": "Confirm deletion"
+        },
+        "submit": "Delete",
+        "description": "Delete past history entries? Current collection status is retained to avoid duplicate notifications."
+      },
+      "dashboard_minimal": {
+        "title": "Minimal view",
+        "data": {
+          "show_images": "Show bin images:",
+          "show_actions": "Show buttons:",
+          "date_format": "Display collection date:",
+          "pulse": "Enable pulsing:",
+          "pulse_when": "Pulse on:",
+          "pulse_speed": "Speed:",
+          "pulse_strength": "Intensity:",
+          "pulse_color": "Colour:"
+        },
+        "submit": "Save",
+        "description": "Central settings for cards without individual configuration."
+      },
+      "dashboard_compact": {
+        "title": "Compact overview",
+        "data": {
+          "show_images": "Show bin images:",
+          "show_actions": "Show buttons:",
+          "highlight": "Highlight next collection:",
+          "show_unknown": "Show types without known date:",
+          "sort": "Sorting:",
+          "order": "Custom order:",
+          "date_format": "Display collection date:"
+        },
+        "submit": "Save",
+        "description": "Central settings for cards without individual configuration."
+      },
+      "dashboard_preview": {
+        "title": "Collection preview",
+        "data": {
+          "show_images": "Show bin images:",
+          "show_days": "Show remaining days:",
+          "group_month": "Group by month:",
+          "days": "Preview period:",
+          "date_format": "Display collection date:"
+        },
+        "submit": "Save",
+        "description": "Central settings for cards without individual configuration."
+      },
+      "rules_menu": {
+        "title": "Advanced recognition rules",
+        "menu_options": {
+          "rules": "Add rule",
+          "rule_remove": "Remove rule",
+          "mapping_reset": "Reset confirmed mappings"
+        }
+      },
+      "source_menu": {
+        "title": "Calendar and data sources",
+        "menu_options": {
+          "source_calendar": "Configure local calendar",
+          "source_file": "Import local calendar file",
+          "source_url": "Import calendar from URL",
+          "source_active": "Select active data source",
+          "favorites": "Manage favourites",
+          "source_switch": "Automatic source switch"
+        }
+      },
+      "source_active": {
+        "title": "Select active data source",
+        "description": "Only the selected source is used. File sources use the last approved import.",
+        "data": {
+          "active_source": "Active source:",
+          "enabled": "Enable automatic source switch:"
+        },
+        "submit": "Save"
+      },
+      "reminder_new": {
+        "title": "Add new reminder",
+        "data": {
+          "name": "Reminder name:",
+          "types": "Waste types:",
+          "lead": "Lead time (days):",
+          "time": "Time:",
+          "enabled": "Enable reminder:",
+          "suppress_confirmed": "Suppress after confirmed collection:",
+          "channels": "Notification types:",
+          "mobile_targets": "Mobile devices:",
+          "script_targets": "Home Assistant scripts:"
+        },
+        "submit": "Add"
+      },
+      "reminder_target_new": {
+        "title": "Notification target",
+        "data": {
+          "target": "Target:"
+        },
+        "submit": "Add"
+      },
+      "location_file": {
+        "title": "Import local calendar file",
+        "description": "Upload a file or enter an existing local file path.",
+        "data": {
+          "location": "Local file path (optional):",
+          "file": "Upload file:"
+        },
+        "submit": "Next"
+      },
+      "image_assign": {
+        "title": "Assign bin image",
+        "data": {
+          "type": "Waste type:"
+        },
+        "submit": "Next"
+      },
+      "image_delete": {
+        "title": "Delete custom images",
+        "description": "Only unassigned custom images can be deleted.",
+        "data": {
+          "image": "Image:"
+        },
+        "submit": "Next"
+      },
+      "image_delete_confirm": {
+        "title": "Delete image",
+        "description": "Delete custom image {name}? A backup will be created first.\n\n![Preview]({image})",
+        "data": {
+          "confirm": "Confirm deletion"
+        },
+        "submit": "Delete"
+      },
+      "history_config": {
+        "title": "Collection history – settings",
+        "data": {
+          "history_enabled": "Save collection history:",
+          "history_months": "Retention period:"
+        },
+        "submit": "Save",
+        "description": "Completed collections are stored locally. Current status information is retained independently."
+      },
+      "history_filter": {
+        "title": "Filter collection history",
+        "data": {
+          "type": "Waste type:",
+          "status": "Status:"
+        },
+        "submit": "Next"
+      },
+      "history_view": {
+        "title": "Collection history",
+        "description": "{count} records · page {page} of {pages}  \n\n{rows}",
+        "data": {
+          "page": "Select page:"
+        },
+        "submit": "Show"
+      },
+      "replacement_select": {
+        "title": "Select missed collection",
+        "data": {
+          "occurrence": "Collection:"
+        },
+        "submit": "Next"
+      },
+      "replacement_detail": {
+        "title": "Set replacement date",
+        "description": "The original collection date is retained. The replacement must be today or later.",
+        "data": {
+          "replacement_date": "Replacement date:"
+        },
+        "submit": "Save"
+      },
+      "missed_close": {
+        "title": "Close missed collection",
+        "data": {
+          "occurrence": "Collection:"
+        },
+        "submit": "Next"
+      },
+      "missed_close_confirm": {
+        "title": "Close collection",
+        "description": "The missed collection will be closed without confirming collection.",
+        "data": {
+          "confirm": "Confirm closing"
+        },
+        "submit": "Save"
+      },
+      "dashboard_view": {
+        "title": "Card appearance",
+        "description": "Select card types and size.\n\n![Small, standard, large](/abfuhrinfolokal_static/appearance-en.png)",
+        "data": {
+          "card_types": "Apply format to:",
+          "size": "Display size:"
+        },
+        "submit": "Save"
+      },
+      "location_calendar": {
+        "title": "Configure local calendar",
+        "description": "Select the local Home Assistant calendar containing the collection dates.",
+        "data": {
+          "location": "Calendar:"
+        },
+        "submit": "Next"
+      },
+      "location_url": {
+        "title": "Import calendar from URL",
+        "description": "Select a favourite or enter a calendar address.",
+        "data": {
+          "favorite": "Favourites:",
+          "location": "URL:",
+          "save_favorite": "Save as favourite:"
+        },
+        "submit": "Next"
+      },
+      "favorite_import_name": {
+        "title": "Add new favourite",
+        "data": {
+          "name": "Name:"
+        },
+        "submit": "Next"
+      },
+      "favorites": {
+        "title": "Manage favourites",
+        "menu_options": {
+          "favorite_add": "Add new favourite",
+          "favorite_edit": "Edit favourite",
+          "favorite_delete": "Delete favourites"
+        }
+      },
+      "favorite_add": {
+        "title": "Add new favourite",
+        "data": {
+          "name": "Name:",
+          "location": "URL:"
+        },
+        "submit": "Save"
+      },
+      "favorite_detail": {
+        "title": "Edit favourite",
+        "data": {
+          "name": "Name:",
+          "location": "URL:"
+        },
+        "submit": "Save"
+      },
+      "favorite_edit": {
+        "title": "Edit favourite",
+        "data": {
+          "favorite": "Favourite:"
+        },
+        "submit": "Next"
+      },
+      "favorite_delete": {
+        "title": "Delete favourites",
+        "data": {
+          "favorites": "Favourites:"
+        },
+        "submit": "Next"
+      },
+      "favorite_delete_confirm": {
+        "title": "Delete favourites",
+        "description": "Imported calendar data remains unchanged.",
+        "data": {
+          "confirm": "Confirm deletion"
+        },
+        "submit": "Delete"
+      },
+      "auto_update": {
+        "title": "Automatic calendar update",
+        "description": "Daily favourite checks below the threshold.",
+        "data": {
+          "enabled": "Enable automatic checks:",
+          "time": "Daily check at:",
+          "end_days": "Stop checking by (day of January):",
+          "auto_import": "Automatically import new calendars:",
+          "channels": "Notification types:",
+          "mobile_targets": "Mobile devices:",
+          "script_targets": "Scripts:"
+        },
+        "submit": "Save"
+      },
+      "types_reset": {
+        "title": "Reset waste types",
+        "description": "Only selected settings are reset. Calendar dates, history, entity IDs and uploaded images are retained.",
+        "data": {
+          "types": "Waste types:",
+          "fields": "Reset settings:"
+        },
+        "submit": "Next"
+      },
+      "types_reset_confirm": {
+        "title": "Reset waste types",
+        "description": "Waste types: {types}\n\nSettings: {fields}\n\nA backup will be created before reset.",
+        "data": {
+          "confirm": "Confirm reset"
+        },
+        "submit": "Reset"
+      },
+      "reminder_delete_empty": {
+        "title": "Delete reminders",
+        "description": "No reminders are available to delete.",
+        "submit": "Back"
+      },
+      "reminder_edit_empty": {
+        "title": "View and edit reminders",
+        "description": "No reminders are available to edit.",
+        "submit": "Back"
+      },
+      "source_switch": {
+        "title": "Automatic source switch",
+        "description": "Switch when the active source has no remaining collections.",
+        "data": {
+          "enabled": "Enable automatic source switch:",
+          "channels": "Notification types:",
+          "mobile_targets": "Mobile devices:",
+          "script_targets": "Scripts:"
+        },
+        "submit": "Save"
+      },
+      "status_icons": {
+        "title": "Status icons",
+        "data": {
+          "show_warning": "Show warning icon:",
+          "warning_limit": "Warn below (collections per type):",
+          "show_update": "Show automatic calendar update status:"
+        },
+        "submit": "Save"
+      },
+      "full_reset": {
+        "title": "Reset AbfuhrInfoLokal completely",
+        "description": "Warning! All data and individual settings will be reset. A full backup is created first. External calendars remain unchanged.",
+        "data": {
+          "confirm": "I want to reset all data and settings"
+        },
+        "submit": "Reset completely"
+      }
+    },
+    "error": {
+      "invalid_color": "Invalid color",
+      "invalid_pattern": "Invalid search pattern",
+      "invalid_image": "Invalid image. Use PNG, JPG or WebP up to 5 MB.",
+      "required_types": "Select at least one waste type.",
+      "source_unavailable": "Data source unavailable.",
+      "invalid_replacement": "The replacement must be today or later and the collection must still be open.",
+      "select_card": "Select at least one card type.",
+      "save_failed": "Settings could not be saved.",
+      "invalid_address": "No valid calendar found.",
+      "invalid_favorite_name": "Enter a unique name.",
+      "invalid_targets": "Select notification types and appropriate targets.",
+      "no_favorites": "Save a calendar favourite first."
+    }
+  }
+}

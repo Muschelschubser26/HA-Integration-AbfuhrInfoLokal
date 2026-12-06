@@ -1,0 +1,23 @@
+{
+  "domain": "abfuhrinfolokal",
+  "name": "AbfuhrInfoLokal",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal",
+  "issue_tracker": "https://github.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal/issues",
+  "codeowners": [
+    "@Muschelschubser26"
+  ],
+  "iot_class": "local_polling",
+  "dependencies": [
+    "calendar",
+    "frontend",
+    "http",
+    "file_upload",
+    "image_upload"
+  ],
+  "requirements": [
+    "python-dateutil==2.9.0.post0"
+  ],
+  "integration_type": "service"
+}
