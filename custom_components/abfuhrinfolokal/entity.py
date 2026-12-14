@@ -8,7 +8,7 @@ class Base(Entity):
         self._attr_suggested_object_id=f'{DOMAIN}_{key}'
         self._attr_device_info={'identifiers':{(DOMAIN,rt.entry.entry_id)},'name':'AbfuhrInfoLokal','manufacturer':'Muschelschubser26'}
     @property
-    def available(self): return self.rt.available
+    def available(self): return getattr(self.rt,"active_available",self.rt.available)
     async def async_added_to_hass(self): self.async_on_remove(self.rt.subscribe(self.async_write_ha_state))
 
 def dynamic(rt, add, factory):

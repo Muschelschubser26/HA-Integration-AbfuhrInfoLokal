@@ -40,7 +40,7 @@
       },
       "mapping": {
         "title": "Abfallarten zuordnen",
-        "description": "Vorschläge überprüfen und bestätigen.  \nOriginalbezeichnungen: {titles}",
+        "description": "Vorschläge überprüfen und bestätigen.",
         "data": {},
         "submit": "Weiter"
       },
@@ -48,14 +48,14 @@
         "title": "Importvorschau",
         "description": "Termine ab heute: {count} (Neu: {new})  \n{first} - {last}\n\nAbfallarten:\n\n{types}\n\nVorhanden: {existing}  \nGeändert: {changed}\n\nVergangene Termine ignoriert: {past}\n\nVorhandene Termine bleiben bei aktivierter Option unverändert. Ohne diese Option werden passende zukünftige Termine aktualisiert; historische Termine bleiben erhalten.",
         "data": {
-          "confirm": "Import bestätigen",
+          "confirm": "Abholtermine importieren",
           "ignore_existing": "Vorhandene Termine ignorieren:"
         },
         "submit": "Importieren"
       },
       "location_file": {
         "title": "Lokale Kalenderdatei importieren",
-        "description": "Datei hochladen oder einen vorhandenen lokalen Dateipfad angeben.",
+        "description": "Datei hochladen oder eine vorhandene lokale Kalenderdatei auswählen.",
         "data": {
           "location": "Lokaler Dateipfad (optional):",
           "file": "Datei hochladen:"
@@ -71,14 +71,19 @@
         "submit": "Weiter"
       },
       "location_url": {
-        "title": "Kalender über eine URL importieren",
+        "title": "URL-Kalender importieren",
         "description": "Favoriten auswählen oder eine Kalenderadresse eingeben.",
         "data": {
           "favorite": "Favoriten:",
           "location": "URL:",
-          "save_favorite": "Als Favorit festlegen:"
+          "save_favorite": "Als Favorit festlegen:",
+          "calendar_choice": "Verfügbare Kalender:",
+          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können"
         },
-        "submit": "Weiter"
+        "submit": "Weiter",
+        "data_description": {
+          "share_url": "Die Übermittlung ist freiwillig. Es werden ausschließlich die angegebene Kalender-URL und das Ergebnis der automatischen Jahreswechsel-Erkennung übermittelt. Es werden keine weiteren Daten aus Home Assistant, keine Geräteinformationen und keine Nutzungsdaten übertragen. Die übermittelten Informationen dienen ausschließlich der Verbesserung der automatischen Jahreswechsel-Erkennung. Die IP-Adresse kann technisch bedingt durch den Hosting-Provider in Serverprotokollen gespeichert werden. AbfuhrInfoLokal speichert und analysiert diese IP-Adresse nicht. Gib nur öffentlich zugängliche Kalender-URLs ohne persönliche Daten oder Zugangsdaten frei."
+        }
       },
       "favorite_import_name": {
         "title": "Neuen Favoriten hinzufügen",
@@ -101,14 +106,15 @@
       "init": {
         "title": "AbfuhrInfoLokal - Konfiguration",
         "menu_options": {
+          "source_menu": "Kalender und Datenquellen",
           "waste_menu": "Abfallarten",
-          "images": "Bildverwaltung",
-          "times": "Abfuhrzeiten",
-          "reminders": "Informationen und Erinnerungen",
+          "manual_menu": "Zusätzliche Abholtermine",
+          "times": "Abfuhrzeit",
+          "reminders": "Kalenderüberwachung und Erinnerungen",
           "dashboard": "Karten – Einstellungen",
+          "images": "Bilderkatalog",
           "history": "Datenverwaltung",
-          "about": "Über",
-          "source_menu": "Kalender und Datenquellen"
+          "about": "Über"
         }
       },
       "source": {
@@ -149,7 +155,7 @@
       },
       "mapping": {
         "title": "Abfallarten zuordnen",
-        "description": "Vorschläge überprüfen und bestätigen.  \nOriginalbezeichnungen: {titles}",
+        "description": "Vorschläge überprüfen und bestätigen.",
         "data": {},
         "submit": "Weiter"
       },
@@ -157,7 +163,7 @@
         "title": "Importvorschau",
         "description": "Termine ab heute: {count} (Neu: {new})  \n{first} - {last}\n\nAbfallarten:\n\n{types}\n\nVorhanden: {existing}  \nGeändert: {changed}\n\nVergangene Termine ignoriert: {past}\n\nVorhandene Termine bleiben bei aktivierter Option unverändert. Ohne diese Option werden passende zukünftige Termine aktualisiert; historische Termine bleiben erhalten.",
         "data": {
-          "confirm": "Import bestätigen",
+          "confirm": "Abholtermine importieren",
           "ignore_existing": "Vorhandene Termine ignorieren:"
         },
         "submit": "Importieren"
@@ -175,6 +181,7 @@
         "description": "Eigene Bezeichnung, Farbe und Abfuhrzeit.",
         "data": {
           "name": "Anzeigename:",
+          "change_image": "Tonnenbild ändern",
           "color": "Farbe (Hex):",
           "cutoff": "Abfuhrzeit:",
           "mode": "Abholbestätigung:",
@@ -185,11 +192,11 @@
         "submit": "Speichern"
       },
       "rules": {
-        "title": "Erkennungsregel hinzufügen",
+        "title": "Zuordnung bearbeiten",
         "data": {
           "pattern": "Suchbegriff:",
           "field": "Kalenderfeld:",
-          "type": "Abfallart:",
+          "type": "Eigene Abfallart:",
           "exact": "Exakter Vergleich:"
         },
         "submit": "Speichern",
@@ -199,7 +206,7 @@
         }
       },
       "times": {
-        "title": "Abfuhrzeiten",
+        "title": "Abfuhrzeit",
         "description": "Standard-Abfuhrzeit und Bestätigungsmethode.",
         "data": {
           "cutoff": "Abfuhrzeit:",
@@ -208,13 +215,12 @@
         "submit": "Speichern"
       },
       "reminders": {
-        "title": "Informationen und Erinnerungen",
+        "title": "Kalenderüberwachung und Erinnerungen",
         "menu_options": {
           "warning": "Kalenderüberwachung",
           "reminder_edit": "Erinnerungen anzeigen und bearbeiten",
           "reminder_add": "Neue Erinnerung hinzufügen",
-          "reminder_delete": "Erinnerungen löschen",
-          "auto_update": "Automatische Kalenderaktualisierung"
+          "reminder_delete": "Erinnerungen löschen"
         }
       },
       "history": {
@@ -223,7 +229,6 @@
           "history_settings": "Abholhistorie",
           "backup_create": "Datensicherung erstellen",
           "backup_restore": "Datensicherung wiederherstellen",
-          "history_delete": "Abholhistorie löschen",
           "types_reset": "Abfallarten zurücksetzen",
           "full_reset": "AbfuhrInfoLokal vollständig zurücksetzen"
         },
@@ -239,20 +244,22 @@
         "title": "Abfallarten",
         "menu_options": {
           "types": "Abfallart bearbeiten",
-          "rules_menu": "Erweiterte Erkennungsregeln"
+          "rules_menu": "Abfallarten zuordnen"
         }
       },
       "images": {
-        "title": "Bildverwaltung",
+        "title": "Bilderkatalog",
         "menu_options": {
-          "image_assign": "Tonnenbild zuordnen",
-          "image_delete": "Eigene Bilder löschen"
+          "image_assign": "Bild einer Abfallart zuordnen",
+          "image_library_upload": "Eigenes Bild hinzufügen",
+          "image_delete": "Eigene Bilder löschen",
+          "image_catalog": "Bilderkatalog ansehen"
         }
       },
       "image_detail": {
-        "title": "Tonnenbild auswählen",
+        "title": "Bild auswählen",
         "data": {
-          "image": "Tonnenbild:"
+          "image": "Bild:"
         },
         "submit": "Speichern",
         "description": "Gewünschtes Bild direkt auswählen."
@@ -260,7 +267,7 @@
       "dashboard": {
         "title": "Karten – Einstellungen",
         "menu_options": {
-          "dashboard_view": "Kartenansicht",
+          "dashboard_view": "Zentrale Karteneinstellungen",
           "dashboard_minimal": "Minimalansicht",
           "dashboard_compact": "Kompaktübersicht",
           "dashboard_preview": "Abfuhrvorschau",
@@ -274,7 +281,7 @@
           "file": "Bilddatei:"
         },
         "submit": "Weiter",
-        "description": "PNG, JPG oder WebP, maximal 5 MB."
+        "description": "SVG, PNG, WebP, JPG/JPEG, GIF. Maximal 2 MB (SVG 256 KB). Rasterbilder: 64–2048 Pixel je Seite, empfohlen 256 × 256 Pixel. Animationen werden erhalten."
       },
       "image_confirm": {
         "title": "Bildvorschau",
@@ -283,27 +290,27 @@
         "description": "![Vorschau]({image})"
       },
       "rule_remove": {
-        "title": "Erkennungsregel entfernen",
+        "title": "Zuordnung löschen",
         "data": {
-          "rule": "Regel:"
+          "rule": "Zuordnung:"
         },
         "submit": "Weiter"
       },
       "rule_confirm": {
-        "title": "Regel entfernen",
+        "title": "Zuordnung löschen",
         "data": {
-          "confirm": "Entfernen bestätigen"
+          "confirm": "Zuordnung löschen"
         },
-        "submit": "Speichern",
-        "description": "Ausgewählte Regel wirklich entfernen?"
+        "submit": "Löschen",
+        "description": "Ausgewählte Zuordnung wirklich löschen?"
       },
       "mapping_reset": {
         "title": "Zuordnungen zurücksetzen",
         "data": {
-          "confirm": "Zurücksetzen bestätigen"
+          "confirm": "Zuordnungen zurücksetzen"
         },
-        "submit": "Speichern",
-        "description": "Alle bestätigten Zuordnungen zurücksetzen? Die Kalenderdaten bleiben erhalten."
+        "submit": "Zurücksetzen",
+        "description": "Alle gespeicherten Zuordnungen zurücksetzen? Die Kalenderdaten bleiben erhalten."
       },
       "empty_list": {
         "title": "Keine Einträge vorhanden",
@@ -321,9 +328,14 @@
           "warning_repeat": "Warnung wiederholen:",
           "warning_channels": "Benachrichtigungsarten:",
           "warning_mobile_targets": "Mobile Geräte:",
-          "warning_script_targets": "Home-Assistant-Scripts:"
+          "warning_script_targets": "Home-Assistant-Scripts:",
+          "warning_time": "Uhrzeit:",
+          "warning_weekday": "Wochentag:",
+          "warning_monthday": "Monatstag:",
+          "warning_inherit": "Globale Überwachungseinstellungen verwenden:"
         },
-        "submit": "Speichern"
+        "submit": "Speichern",
+        "description": "Alle aktiven Datenquellen werden einzeln überwacht. Die Warnung erfolgt zur eingestellten Uhrzeit, sobald die Warnschwelle erreicht oder unterschritten ist."
       },
       "warning_target": {
         "title": "Benachrichtigungsziel",
@@ -344,15 +356,19 @@
         "data": {
           "name": "Name der Erinnerung:",
           "types": "Abfallarten:",
-          "lead": "Vorlauf (Tage):",
+          "lead": "Tage vor der Abholung:",
           "time": "Uhrzeit:",
           "enabled": "Erinnerung aktivieren:",
           "suppress_confirmed": "Nach bestätigter Abholung nicht mehr erinnern:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
-          "script_targets": "Home-Assistant-Scripts:"
+          "script_targets": "Home-Assistant-Scripts:",
+          "area_ids": "Datenquellenbereiche:"
         },
-        "submit": "Speichern"
+        "submit": "Speichern",
+        "data_description": {
+          "lead": "Mit 0 erfolgt die Erinnerung am Abholtag."
+        }
       },
       "reminder_target": {
         "title": "Benachrichtigungsziel",
@@ -371,7 +387,7 @@
       "reminder_delete_confirm": {
         "title": "Erinnerung löschen",
         "data": {
-          "confirm": "Löschen bestätigen"
+          "confirm": "Erinnerung löschen"
         },
         "submit": "Löschen",
         "description": "Ausgewählte Erinnerung wirklich löschen?"
@@ -382,16 +398,17 @@
           "history_filter": "Abholhistorie anzeigen",
           "history_config": "Aufbewahrung konfigurieren",
           "replacement_select": "Ersatztermin festlegen",
-          "missed_close": "Ausgefallene Abholung abschließen"
-        }
+          "history_delete": "Abholhistorie löschen"
+        },
+        "description": "{status}"
       },
       "backup_create": {
         "title": "Datensicherung erstellen",
         "data": {
-          "confirm": "Sicherung erstellen"
+          "confirm": "Datensicherung erstellen"
         },
         "submit": "Datensicherung erstellen",
-        "description": "Speicherort: {path}  \n\nLetzte Sicherung: {date}  \nGröße (Bytes): {size}  \n\nGesichert werden Konfiguration, Kalender-Snapshots, Historie, Abholstatus, Erinnerungen und eigene Bilder. Eine vorhandene manuelle Sicherung wird ersetzt."
+        "description": "Speicherort: {path}  \n\nLetzte Sicherung: {latest_date} – {latest_reason}  \nGröße (Bytes): {latest_size}  \n\nLetzte manuelle Sicherung: {date}  \nGröße (Bytes): {size}  \n\nGesichert werden Konfiguration, Kalender-Snapshots, Historie, Abholstatus, Erinnerungen und eigene Bilder. Eine erneute manuelle Sicherung am selben Tag ersetzt die Tagessicherung."
       },
       "backup_done": {
         "title": "Datensicherung erstellt",
@@ -402,16 +419,16 @@
       "backup_restore": {
         "title": "Datensicherung wiederherstellen",
         "data": {
-          "confirm": "Wiederherstellung bestätigen",
+          "confirm": "Datensicherung wiederherstellen",
           "backup_kind": "Datensicherung auswählen:"
         },
-        "submit": "Speichern",
-        "description": "Sicherung vom {date} wiederherstellen? Der aktuelle Stand wird zuvor separat gesichert."
+        "submit": "Wiederherstellen",
+        "description": "Wähle die Datensicherung aus, die du wiederherstellen möchtest. Der aktuelle Stand wird zuvor automatisch separat gesichert."
       },
       "calendar_delete": {
         "title": "Kalenderdaten löschen",
         "data": {
-          "confirm": "Löschen bestätigen"
+          "confirm": "Kalenderdaten löschen"
         },
         "submit": "Löschen",
         "description": "Importierte Termine löschen? Einstellungen und Originaldateien bleiben erhalten."
@@ -425,7 +442,7 @@
       "history_delete": {
         "title": "Abholhistorie löschen",
         "data": {
-          "confirm": "Löschen bestätigen"
+          "confirm": "Abholhistorie löschen"
         },
         "submit": "Löschen",
         "description": "Vergangene Historieneinträge löschen? Aktuelle Abholstatus bleiben zur Vermeidung doppelter Meldungen erhalten."
@@ -454,7 +471,8 @@
           "show_unknown": "Abfallarten ohne bekannten Termin anzeigen:",
           "sort": "Sortierung:",
           "order": "Individuelle Reihenfolge:",
-          "date_format": "Abfuhrdatum anzeigen:"
+          "date_format": "Abfuhrdatum anzeigen:",
+          "sort_direction": "Sortierreihenfolge:"
         },
         "submit": "Speichern",
         "description": "Zentrale Einstellungen für Karten ohne individuelle Konfiguration."
@@ -466,36 +484,44 @@
           "show_days": "Verbleibende Tage anzeigen:",
           "group_month": "Nach Monaten gruppieren:",
           "days": "Vorschauzeitraum:",
-          "date_format": "Abfuhrdatum anzeigen:"
+          "date_format": "Abfuhrdatum anzeigen:",
+          "show_actions": "Schaltflächen anzeigen:"
         },
         "submit": "Speichern",
         "description": "Zentrale Einstellungen für Karten ohne individuelle Konfiguration."
       },
       "rules_menu": {
-        "title": "Erweiterte Erkennungsregeln",
-        "menu_options": {
-          "rules": "Regel hinzufügen",
-          "rule_remove": "Regel entfernen",
-          "mapping_reset": "Bestätigte Zuordnungen zurücksetzen"
-        }
+        "title": "Abfallarten zuordnen",
+        "description": "Ordne die Abfallarten aus dem Kalender deinen eigenen Abfallarten zu.",
+        "data": {
+          "assignment_type": "Abfallart:"
+        },
+        "submit": "Weiter"
       },
       "source_menu": {
         "title": "Kalender und Datenquellen",
         "menu_options": {
           "source_calendar": "Lokalen Kalender auswählen",
           "source_file": "Lokale Kalenderdatei importieren",
-          "source_url": "Kalender über eine URL importieren",
-          "source_active": "Aktive Datenquelle auswählen",
+          "source_url": "URL-Kalender importieren",
+          "source_active": "Aktive Datenquellen auswählen",
+          "source_preview": "Abfuhrtermine anzeigen",
           "favorites": "Favoriten verwalten",
-          "source_switch": "Automatischer Datenquellenwechsel"
+          "source_switch": "Automatischer Datenquellenwechsel",
+          "analysis_revoke": "URL-Analyse-Freigaben widerrufen",
+          "auto_update": "Automatische URL-Kalenderaktualisierung"
         }
       },
       "source_active": {
-        "title": "Aktive Datenquelle auswählen",
-        "description": "Nur die ausgewählte Datenquelle wird verwendet. Dateiquellen werden aus dem letzten freigegebenen Import geladen.",
+        "title": "Aktive Datenquellen auswählen",
+        "description": "Wähle die Datenquellen aus, die gleichzeitig verwendet werden sollen. Datei- und URL-basierte Kalender werden aus dem letzten freigegebenen Import geladen.",
         "data": {
-          "active_source": "Aktive Datenquelle:",
-          "enabled": "Automatischen Datenquellenwechsel aktivieren:"
+          "active_source": "Aktive Datenquellen:",
+          "enabled": "Automatischen Datenquellenwechsel aktivieren:",
+          "channels": "Benachrichtigungsarten:",
+          "mobile_targets": "Mobile Geräte:",
+          "script_targets": "Scripts:",
+          "groups": "Datenquellenbereiche"
         },
         "submit": "Speichern"
       },
@@ -504,15 +530,19 @@
         "data": {
           "name": "Name der Erinnerung:",
           "types": "Abfallarten:",
-          "lead": "Vorlauf (Tage):",
+          "lead": "Tage vor der Abholung:",
           "time": "Uhrzeit:",
           "enabled": "Erinnerung aktivieren:",
           "suppress_confirmed": "Nach bestätigter Abholung nicht mehr erinnern:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
-          "script_targets": "Home-Assistant-Scripts:"
+          "script_targets": "Home-Assistant-Scripts:",
+          "area_ids": "Datenquellenbereiche:"
         },
-        "submit": "Hinzufügen"
+        "submit": "Hinzufügen",
+        "data_description": {
+          "lead": "Mit 0 erfolgt die Erinnerung am Abholtag."
+        }
       },
       "reminder_target_new": {
         "title": "Benachrichtigungsziel",
@@ -523,15 +553,16 @@
       },
       "location_file": {
         "title": "Lokale Kalenderdatei importieren",
-        "description": "Datei hochladen oder einen vorhandenen lokalen Dateipfad angeben.",
+        "description": "Datei hochladen oder eine vorhandene lokale Kalenderdatei auswählen.",
         "data": {
           "location": "Lokaler Dateipfad (optional):",
-          "file": "Datei hochladen:"
+          "file": "Datei hochladen:",
+          "delete_local": "Kalenderdatei nach erfolgreichem Import löschen"
         },
         "submit": "Weiter"
       },
       "image_assign": {
-        "title": "Tonnenbild zuordnen",
+        "title": "Bild einer Abfallart zuordnen",
         "data": {
           "type": "Abfallart:"
         },
@@ -549,7 +580,7 @@
         "title": "Bild löschen",
         "description": "Eigenes Bild {name} endgültig löschen? Es wird zuvor eine Datensicherung erstellt.\n\n![Vorschau]({image})",
         "data": {
-          "confirm": "Löschen bestätigen"
+          "confirm": "Bild löschen"
         },
         "submit": "Löschen"
       },
@@ -572,9 +603,10 @@
       },
       "history_view": {
         "title": "Abholhistorie",
-        "description": "{count} Einträge · Seite {page} von {pages}  \n\n{rows}",
+        "description": "{count} {count_label} · Seite {page} von {pages}  \n\n{rows}",
         "data": {
-          "page": "Seite auswählen:"
+          "page": "Seite auswählen:",
+          "close_occurrence": "Ausgefallene Abholung abschließen"
         },
         "submit": "Anzeigen"
       },
@@ -604,16 +636,19 @@
         "title": "Abholung abschließen",
         "description": "Die ausgefallene Abholung wird ohne Bestätigung als abgeschlossen gespeichert.",
         "data": {
-          "confirm": "Abschluss bestätigen"
+          "confirm": "Abholung abschließen"
         },
         "submit": "Speichern"
       },
       "dashboard_view": {
-        "title": "Kartenansicht",
-        "description": "Wähle die Kartentypen und das Format.\n\n![Klein, Standard, Groß](/abfuhrinfolokal_static/appearance-de.png)",
+        "title": "Zentrale Karteneinstellungen",
+        "description": "Wähle die Kartentypen und das Format.",
         "data": {
           "card_types": "Format anwenden auf:",
-          "size": "Darstellungsgröße:"
+          "size": "Darstellungsgröße:",
+          "position_small": "Position des Abfallbildes – Klein",
+          "position_standard": "Position des Abfallbildes – Standard",
+          "position_large": "Position des Abfallbildes – Groß"
         },
         "submit": "Speichern"
       },
@@ -626,14 +661,19 @@
         "submit": "Weiter"
       },
       "location_url": {
-        "title": "Kalender über eine URL importieren",
+        "title": "URL-Kalender importieren",
         "description": "Favoriten auswählen oder eine Kalenderadresse eingeben.",
         "data": {
           "favorite": "Favoriten:",
           "location": "URL:",
-          "save_favorite": "Als Favorit festlegen:"
+          "save_favorite": "Als Favorit festlegen:",
+          "calendar_choice": "Verfügbare Kalender:",
+          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können"
         },
-        "submit": "Weiter"
+        "submit": "Weiter",
+        "data_description": {
+          "share_url": "Die Übermittlung ist freiwillig. Es werden ausschließlich die angegebene Kalender-URL und das Ergebnis der automatischen Jahreswechsel-Erkennung übermittelt. Es werden keine weiteren Daten aus Home Assistant, keine Geräteinformationen und keine Nutzungsdaten übertragen. Die übermittelten Informationen dienen ausschließlich der Verbesserung der automatischen Jahreswechsel-Erkennung. Die IP-Adresse kann technisch bedingt durch den Hosting-Provider in Serverprotokollen gespeichert werden. AbfuhrInfoLokal speichert und analysiert diese IP-Adresse nicht. Gib nur öffentlich zugängliche Kalender-URLs ohne persönliche Daten oder Zugangsdaten frei."
+        }
       },
       "favorite_import_name": {
         "title": "Neuen Favoriten hinzufügen",
@@ -654,17 +694,27 @@
         "title": "Neuen Favoriten hinzufügen",
         "data": {
           "name": "Name:",
-          "location": "URL:"
+          "location": "URL:",
+          "calendar_choice": "Verfügbare Kalender:",
+          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können"
         },
-        "submit": "Speichern"
+        "submit": "Speichern",
+        "data_description": {
+          "share_url": "Die Übermittlung ist freiwillig. Es werden ausschließlich die angegebene Kalender-URL und das Ergebnis der automatischen Jahreswechsel-Erkennung übermittelt. Es werden keine weiteren Daten aus Home Assistant, keine Geräteinformationen und keine Nutzungsdaten übertragen. Die übermittelten Informationen dienen ausschließlich der Verbesserung der automatischen Jahreswechsel-Erkennung. Die IP-Adresse kann technisch bedingt durch den Hosting-Provider in Serverprotokollen gespeichert werden. AbfuhrInfoLokal speichert und analysiert diese IP-Adresse nicht. Gib nur öffentlich zugängliche Kalender-URLs ohne persönliche Daten oder Zugangsdaten frei."
+        }
       },
       "favorite_detail": {
         "title": "Favoriten bearbeiten",
         "data": {
           "name": "Name:",
-          "location": "URL:"
+          "location": "URL:",
+          "calendar_choice": "Verfügbare Kalender:",
+          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können"
         },
-        "submit": "Speichern"
+        "submit": "Speichern",
+        "data_description": {
+          "share_url": "Die Übermittlung ist freiwillig. Es werden ausschließlich die angegebene Kalender-URL und das Ergebnis der automatischen Jahreswechsel-Erkennung übermittelt. Es werden keine weiteren Daten aus Home Assistant, keine Geräteinformationen und keine Nutzungsdaten übertragen. Die übermittelten Informationen dienen ausschließlich der Verbesserung der automatischen Jahreswechsel-Erkennung. Die IP-Adresse kann technisch bedingt durch den Hosting-Provider in Serverprotokollen gespeichert werden. AbfuhrInfoLokal speichert und analysiert diese IP-Adresse nicht. Gib nur öffentlich zugängliche Kalender-URLs ohne persönliche Daten oder Zugangsdaten frei."
+        }
       },
       "favorite_edit": {
         "title": "Favoriten bearbeiten",
@@ -684,21 +734,26 @@
         "title": "Favoriten löschen",
         "description": "Die importierten Kalenderdaten bleiben erhalten.",
         "data": {
-          "confirm": "Löschen bestätigen"
+          "confirm": "Favoriten löschen"
         },
         "submit": "Löschen"
       },
       "auto_update": {
-        "title": "Automatische Kalenderaktualisierung",
-        "description": "Tägliche Favoritenprüfung bei Unterschreitung des Schwellwerts.",
+        "title": "Automatische URL-Kalenderaktualisierung",
+        "description": "Prüft eingerichtete URL-basierte Kalender (auch inaktive Quellen und URL-Favoriten) regelmäßig auf neue Abholtermine, unabhängig vom Warnschwellwert. Für einen festgelegten Zeitraum kann ein kürzeres Prüfintervall eingestellt werden.",
         "data": {
-          "enabled": "Automatische Kalenderprüfung aktivieren:",
-          "time": "Tägliche Prüfung um:",
-          "end_days": "Prüfung spätestens beenden (Tage im neuen Jahr):",
+          "enabled": "Automatische URL-Kalenderaktualisierung aktivieren:",
           "auto_import": "Neue Kalender automatisch importieren:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
-          "script_targets": "Scripts:"
+          "script_targets": "Scripts:",
+          "notify_found": "Benachrichtigen, wenn ein neuer Kalender gefunden wurde",
+          "notify_imported": "Benachrichtigen, wenn neue Abholtermine importiert wurden",
+          "interval": "Reguläres Prüfintervall:",
+          "seasonal": "Häufigere Prüfung zum Jahreswechsel aktivieren",
+          "season_start": "Beginn (MM-TT):",
+          "season_end": "Ende (MM-TT):",
+          "season_interval": "Prüfintervall im Zeitraum:"
         },
         "submit": "Speichern"
       },
@@ -715,7 +770,7 @@
         "title": "Abfallarten zurücksetzen",
         "description": "Abfallarten: {types}\n\nEinstellungen: {fields}\n\nVor dem Zurücksetzen wird eine Datensicherung erstellt.",
         "data": {
-          "confirm": "Zurücksetzen bestätigen"
+          "confirm": "Abfallarten zurücksetzen"
         },
         "submit": "Zurücksetzen"
       },
@@ -731,12 +786,13 @@
       },
       "source_switch": {
         "title": "Automatischer Datenquellenwechsel",
-        "description": "Wechsel bei erschöpfter aktiver Datenquelle.",
+        "description": "Wechselt bei erschöpfter aktiver Datenquelle ausschließlich auf eine ausdrücklich freigegebene Ersatzdatenquelle im selben Bereich.",
         "data": {
           "enabled": "Automatischen Datenquellenwechsel aktivieren:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
-          "script_targets": "Scripts:"
+          "script_targets": "Scripts:",
+          "groups": "Datenquellenbereiche"
         },
         "submit": "Speichern"
       },
@@ -745,23 +801,138 @@
         "data": {
           "show_warning": "Warnsymbol anzeigen:",
           "warning_limit": "Warnsymbol bei weniger als (Abholungen je Abfallart):",
-          "show_update": "Status der automatischen Kalenderaktualisierung anzeigen:"
+          "show_update": "Status der automatischen URL-Kalenderaktualisierung anzeigen:"
         },
-        "submit": "Speichern"
+        "submit": "Speichern",
+        "description": "A grün: URL-Automatik aktiv und passende Quelle eingerichtet. A rot: Automatik deaktiviert. X rot: Automatik aktiv, aber keine passende URL-Datenquelle. Nur zusammen mit dem Warnsymbol."
       },
       "full_reset": {
         "title": "AbfuhrInfoLokal vollständig zurücksetzen",
         "description": "Achtung! Sämtliche Daten und individuellen Einstellungen werden zurückgesetzt. Vorher wird eine vollständige Datensicherung erstellt. Externe Kalender bleiben unverändert.",
         "data": {
-          "confirm": "Ich möchte sämtliche Daten und Einstellungen zurücksetzen"
+          "confirm": "Zur Bestätigung „Zurücksetzen“ eingeben"
         },
         "submit": "Vollständig zurücksetzen"
+      },
+      "image_catalog": {
+        "title": "Bilderkatalog",
+        "description": "Bilder nach Typ, Farbe und Name ansehen.",
+        "data": {
+          "image": "Bild:"
+        },
+        "submit": "OK"
+      },
+      "image_library_upload": {
+        "title": "Eigenes Bild hochladen",
+        "data": {
+          "name": "Bildname:",
+          "file": "Bilddatei:"
+        },
+        "submit": "Speichern",
+        "description": "SVG, PNG, WebP, JPG/JPEG, GIF. Maximal 2 MB (SVG 256 KB). Rasterbilder: 64–2048 Pixel je Seite, empfohlen 256 × 256 Pixel. Animationen werden erhalten."
+      },
+      "rules_group": {
+        "title": "Zuordnungen bearbeiten",
+        "description": "{waste_name}: {terms}",
+        "data": {
+          "assignment_entry": "Zuordnung:",
+          "assignment_action": "Aktion:"
+        },
+        "submit": "Weiter"
+      },
+      "rules_unmapped": {
+        "title": "Nicht zugeordnete Abfallarten",
+        "data": {
+          "calendar_name": "Abfallart im Kalender:",
+          "type": "Eigene Abfallart:"
+        },
+        "submit": "Speichern"
+      },
+      "assignment_delete": {
+        "title": "Zuordnung löschen",
+        "data": {
+          "confirm": "Zuordnung löschen"
+        },
+        "submit": "Löschen",
+        "description": "Die ausgewählte Zuordnung wird gelöscht."
+      },
+      "manual_menu": {
+        "title": "Zusätzliche Abholtermine",
+        "menu_options": {
+          "manual_add": "Abholtermin hinzufügen",
+          "manual_manage": "Zusätzliche Abholtermine verwalten"
+        }
+      },
+      "manual_manage": {
+        "title": "Zusätzliche Abholtermine verwalten",
+        "data": {
+          "manual_id": "Abholtermin:",
+          "action": "Aktion:"
+        }
+      },
+      "manual_delete": {
+        "title": "Abholtermin löschen",
+        "data": {
+          "confirm": "Abholtermin löschen"
+        },
+        "description": "Der ausgewählte Abholtermin wird gelöscht."
+      },
+      "manual_detail": {
+        "title": "Zusätzlicher Abholtermin",
+        "data": {
+          "type": "Abfallart:",
+          "date": "Abholdatum:",
+          "cutoff": "Abfuhrzeit:",
+          "note": "Notiz (optional):",
+          "reminder_enabled": "Erinnerung hinzufügen",
+          "lead": "Tage vor der Abholung:",
+          "time": "Uhrzeit:",
+          "reminder_text": "Erinnerungstext (optional):"
+        }
+      },
+      "rules_add": {
+        "title": "Zuordnung hinzufügen",
+        "data": {
+          "pattern": "Suchbegriff:",
+          "field": "Kalenderfeld:",
+          "type": "Eigene Abfallart:",
+          "exact": "Exakter Vergleich:"
+        },
+        "submit": "Speichern",
+        "description": "",
+        "data_description": {
+          "exact": "Ohne exakten Vergleich wird der Suchbegriff auch innerhalb eines Wortes erkannt. * und ? sind Platzhalter."
+        }
+      },
+      "analysis_revoke": {
+        "title": "URL-Analyse-Freigaben widerrufen",
+        "description": "Alle ausstehenden Übermittlungen werden abgebrochen. Bereits übermittelte URLs bleiben beim Empfänger gespeichert.",
+        "data": {
+          "confirm": "Freigaben widerrufen"
+        },
+        "submit": "Freigaben widerrufen"
+      },
+      "source_preview": {
+        "title": "Abfuhrtermine anzeigen",
+        "description": "Wähle eine Datenquelle oder einen Favoriten und den Vorschauzeitraum.",
+        "data": {
+          "preview_source": "Datenquelle / Favorit:",
+          "preview_period": "Vorschauzeitraum:"
+        }
+      },
+      "warning_area": {
+        "title": "Datenquellenbereich auswählen",
+        "description": "Wähle die globalen Einstellungen oder einen Datenquellenbereich.",
+        "data": {
+          "area": "Datenquellenbereich:"
+        },
+        "submit": "Weiter"
       }
     },
     "error": {
       "invalid_color": "Ungültige Farbe",
       "invalid_pattern": "Ungültiger Suchbegriff",
-      "invalid_image": "Ungültiges Bild. PNG, JPG oder WebP bis 5 MB verwenden.",
+      "invalid_image": "Ungültiges Bild oder Grenzwert überschritten. Prüfe Format, Größe und Abmessungen.",
       "required_types": "Mindestens eine Abfallart auswählen.",
       "source_unavailable": "Datenquelle nicht verfügbar.",
       "invalid_replacement": "Der Ersatztermin muss heute oder später liegen; die Abholung muss noch offen sein.",
@@ -770,7 +941,8 @@
       "invalid_address": "Kein gültiger Kalender gefunden.",
       "invalid_favorite_name": "Bitte einen eindeutigen Namen eingeben.",
       "invalid_targets": "Bitte Benachrichtigungsarten und passende Ziele auswählen.",
-      "no_favorites": "Bitte zuerst einen Kalenderfavoriten speichern."
+      "no_favorites": "Bitte zuerst einen Kalenderfavoriten speichern.",
+      "invalid_input": "Ungültige Eingabe. Prüfe die angegebenen Werte."
     }
   }
 }

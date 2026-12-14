@@ -10,6 +10,16 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - schema: voluptuous
+            package: voluptuous==0.16.0
+          - schema: probatio
+            package: probatio==0.13.0
+    env:
+      AIL_SCHEMA_LIBRARY: ${{ matrix.schema }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -18,13 +28,14 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: pip install pytest voluptuous Pillow python-dateutil==2.9.0.post0 PyYAML playwright aiohttp
+      - run: pip install pytest "${{ matrix.package }}" Pillow python-dateutil==2.9.0.post0 PyYAML playwright aiohttp PyMuPDF reportlab
       - run: python -m playwright install --with-deps chromium
       - run: |
           python -m compileall -q custom_components scripts
           python scripts/sync_ui_buttons.py --check
           python -m zipfile -e Tests/Regressionstests.zip "$RUNNER_TEMP/abfuhr-tests"
-          ABFUHR_ROOT="$GITHUB_WORKSPACE" pytest -q "$RUNNER_TEMP/abfuhr-tests"
+          ABFUHR_ROOT="$GITHUB_WORKSPACE" pytest -q "$RUNNER_TEMP/abfuhr-tests" --junitxml="$RUNNER_TEMP/abfuhr-junit.xml"
+          python scripts/release_gate.py --junit "$RUNNER_TEMP/abfuhr-junit.xml"
           ABFUHR_ROOT="$GITHUB_WORKSPACE" node "$RUNNER_TEMP/abfuhr-tests/test_cards.cjs"
           ABFUHR_ROOT="$GITHUB_WORKSPACE" node "$RUNNER_TEMP/abfuhr-tests/test_navigation.mjs"
           find custom_components/abfuhrinfolokal/www -type f \( -name '*.js' -o -name '*.mjs' \) -exec node --check {} \;

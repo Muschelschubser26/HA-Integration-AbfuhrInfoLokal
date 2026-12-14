@@ -15,6 +15,8 @@ def existing(repo,tag,token):
         raise
 
 def main(tag):
+    from release_gate import require_approval
+    require_approval()
     expected,stage,revision=metadata()
     if tag!=expected: raise ValueError('Tag mismatch')
     repo=os.environ['GITHUB_REPOSITORY']; token=os.environ['GH_TOKEN']

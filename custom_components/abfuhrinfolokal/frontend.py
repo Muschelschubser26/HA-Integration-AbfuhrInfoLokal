@@ -8,6 +8,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers.event import async_call_later
 
 from .const import DOMAIN, REVISION
+from .data_paths import ensure_data_folder
 
 _LOGGER = logging.getLogger(__name__)
 BASE = '/abfuhrinfolokal_static'
@@ -48,8 +49,7 @@ async def async_register_frontend(hass):
                     StaticPathConfig(BASE, Path(__file__).parent / 'www', False)])
                 state['static'] = True
             if not state['images'] and hasattr(hass,'config'):
-                folder=Path(hass.config.path(DOMAIN,'images'))
-                await hass.async_add_executor_job(lambda:folder.mkdir(parents=True,exist_ok=True))
+                folder=await hass.async_add_executor_job(ensure_data_folder,hass,'images')
                 await hass.http.async_register_static_paths([StaticPathConfig('/abfuhrinfolokal_images',folder,False)])
                 state['images']=True
             if not state['navigation']:

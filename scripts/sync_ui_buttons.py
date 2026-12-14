@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import sys
+import runpy
 base = Path(__file__).resolve().parents[1]/'custom_components/abfuhrinfolokal'
 config = json.loads((base/'ui_buttons.json').read_text())
 module = base/'www/flow-navigation.mjs'
@@ -10,6 +11,11 @@ start = text.index('// BEGIN GENERATED BUTTON LABELS')
 end = text.index('// END GENERATED BUTTON LABELS', start)+len('// END GENERATED BUTTON LABELS')
 rendered = '// BEGIN GENERATED BUTTON LABELS\nexport const labels = Object.freeze('+json.dumps(config['labels'],ensure_ascii=False,indent=2)+');\nconst primaryKeys = Object.freeze('+json.dumps(config['primary_keys'],ensure_ascii=False,indent=2)+');\n// END GENERATED BUTTON LABELS'
 expected=text[:start]+rendered+text[end:]
+start = expected.index('// BEGIN GENERATED CONFIRMATIONS')
+end = expected.index('// END GENERATED CONFIRMATIONS', start)+len('// END GENERATED CONFIRMATIONS')
+policy = runpy.run_path(str(base/'confirmations.py'))['CONFIRMATIONS']
+rendered = '// BEGIN GENERATED CONFIRMATIONS\nconst CONFIRMATIONS='+json.dumps(policy,ensure_ascii=False,separators=(',',':'))+';\n// END GENERATED CONFIRMATIONS'
+expected=expected[:start]+rendered+expected[end:]
 if '--check' in sys.argv:
     if text != expected: raise SystemExit('Button constants out of sync')
 else:

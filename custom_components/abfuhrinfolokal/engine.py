@@ -17,6 +17,57 @@ CATALOG = {
  'gartenabfall': ('Gartenabfälle','Garden waste','#76983e',['*garten*abfall*','*gruen*schnitt*','*gruen*abfall*','*garden*waste*']),
  'elektroschrott': ('Elektroschrott','Electronic waste','#8265a4',['*elektro*schrott*','*elektro*altgeraet*','*electronic*waste*']),
 }
+SPECIAL_TYPES = {'restmuell_fortnight': ('Restmüll 2-/4-Radbehälter 14-täglich', 'Residual waste 2/4-wheel bin fortnightly', '#60656a', 'bin_gray'), 'restmuell_weekly': ('Restmüll 4-Radbehälter wöchentlich', 'Residual waste 4-wheel container weekly', '#60656a', 'container_gray'), 'biomuell_fortnight': ('Biomüll 2-/4-Radbehälter 14-täglich', 'Organic waste 2/4-wheel bin fortnightly', '#795035', 'bin_brown'), 'green_fortnight': ('Grüne Tonne plus 2-/4-Radbehälter 14-täglich', 'Green bin plus 2/4-wheel fortnightly', '#40894a', 'bin_green'), 'green_weekly': ('Grüne Tonne plus 4-Radbehälter wöchentlich', 'Green bin plus 4-wheel container weekly', '#40894a', 'container_green'), 'combined_weekly': ('Rest-/Biomüll 4-Radbehälter wöchentlich', 'Residual/organic waste 4-wheel container weekly', '#60656a', 'combined_container'), 'glassbox': ('Glasbox', 'Glass box', '#388d72', 'glassbox'), 'gruen_schnitt': ('Grünschnitt', 'Green cuttings', '#76983e', 'gruen_schnitt'), 'alttextilien': ('Alttextilien + Schuhe (2-wöchentlich)', 'Used textiles and shoes (fortnightly)', '#8265a4', 'alttextilien'), 'altholz': ('Altholz', 'Waste wood', '#795035', 'altholz'), 'bulky_wood': ('Sperrmüll + Altholz', 'Bulky waste and wood', '#8b7668', 'bulky_wood'), 'schadstoffe': ('Schadstoffe', 'Hazardous materials', '#bc4141', 'problemstoffsammlung')}
+SPECIAL_TYPES.update({'green_bin': ('Grüne Tonne','Green bin','#40894a','bin_green'), 'biomuell_container': ('Biomüll 4-Radbehälter','Organic waste 4-wheel container','#795035','container_brown')})
+for _key,_de,_en in [('restmuell_weekly','Restmüll 4-Radbehälter','Residual waste 4-wheel container'),('green_fortnight','Grüne Tonne plus','Green bin plus'),('green_weekly','Grüne Tonne plus 4-Radbehälter','Green bin plus 4-wheel container'),('alttextilien','Alttextilien + Schuhe','Used textiles and shoes')]:
+    SPECIAL_TYPES[_key]=(_de,_en,*SPECIAL_TYPES[_key][2:])
+LEGACY_TYPES={'restmuell_fortnight','biomuell_fortnight','combined_weekly','schadstoffe'}
+CATALOG.update({k:(v[0],v[1],v[2],[]) for k,v in SPECIAL_TYPES.items()})
+# Stable waste categories; custom names are classified for presentation only.
+# Grouping never changes a mapping, entity ID or collection type.
+TYPE_GROUPS = {
+ 'restmuell_fortnight':'restmuell','restmuell_weekly':'restmuell',
+ 'biomuell_container':'biotonne','green_bin':'green','biomuell_fortnight':'biotonne','green_fortnight':'green','green_weekly':'green',
+ 'combined_weekly':'combined','glassbox':'glas','gruen_schnitt':'gartenabfall',
+ 'bulky_wood':'sperrmuell','schadstoffe':'problemstoffsammlung',
+}
+
+def remaining_counts(upcoming, types=None):
+    """Count pending non-manual collections in one pass, without changing row order.
+
+    If types are supplied, keep their order and zero counts; otherwise return
+    only types with pending collections (as used in the source preview).
+    """
+    counts = {} if types is None else dict.fromkeys(types, 0)
+    for event in upcoming:
+        kind = event['type']
+        if types is not None and kind not in counts:
+            continue
+        if event['days'] >= 0 and not event.get('manual_id'):
+            counts[kind] = counts.get(kind, 0) + 1
+    return counts
+
+
+def waste_group(kind, name, lang='de'):
+    base=kind
+    if kind not in CATALOG:
+        matches=classify({'title':name},{},[])
+        base=matches[0] if len(matches)==1 else 'other'
+    group=TYPE_GROUPS.get(base,base)
+    labels={'green':('Grüne Tonne','Green bin'),'combined':('Rest-/Biomüll','Residual/organic waste'), 'other':('Sonstige','Other')}
+    return labels.get(group,CATALOG.get(group,labels['other']))[lang=='en']
+
+def ordered_waste_names(options, lang='de'):
+    idx=lang=='en'
+    referenced=set(options.get('enabled',[]))|set(options.get('types',{}))|set(options.get('mappings',{}).values())
+    referenced.update(r.get('type') for r in options.get('rules',[]))
+    for src in options.get('sources',{}).values():referenced.update(src.get('mappings',{}).values())
+    names={k:v[idx] for k,v in CATALOG.items() if k not in LEGACY_TYPES or k in referenced}
+    names.update({k:v.get('name') or names.get(k,k) for k,v in options.get('types',{}).items()})
+    def key(s):
+        return ''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if not unicodedata.combining(c))
+    return dict(sorted(names.items(),key=lambda x:(key(waste_group(*x,lang)),key(x[1]),x[0])))
+
 LIMIT=8*1024*1024
 
 def norm(s):
@@ -32,12 +83,29 @@ def match(pattern, value, exact=False):
  return fnmatch.fnmatchcase(v, ''.join('[[]' if c=='[' else '[]]' if c==']' else c for c in p))
 
 def classify(event, mappings, rules):
+ if event.get('manual_type'):return [event['manual_type']]
  title=event['title']; key=norm(title)
  if key in mappings: return [mappings[key]] if mappings[key] else []
  custom=set()
  for r in rules:
   if match(r['pattern'],event.get(r.get('field','title'),''),r.get('exact',False)): custom.add(r['type'])
  if custom: return sorted(custom)
+ # Specific container variants precede generic aliases; do not merge collection cycles.
+ four='4radbehaelter' in key and '2/4radbehaelter' not in key
+ fortnight='14taeglich' in key or '2woechentlich' in key
+ if 'alttextilien' in key and 'schuhe' in key:return ['alttextilien']
+ if 'glasbox' in key:return ['glassbox']
+ if 'gruenschnitt' in key:return ['gruen_schnitt']
+ if 'sperrmuell' in key and 'altholz' in key:return ['bulky_wood']
+ if key=='altholz':return ['altholz']
+ if key=='schadstoffe':return ['problemstoffsammlung']
+ if 'rest' in key and 'biomuell' in key:return []
+ if 'gruenetonneplus' in key:
+  return ['green_weekly' if four else 'green_fortnight']
+ if 'gruenetonne' in key:return ['green_bin']
+ if 'restmuell' in key:
+  if four:return ['restmuell_weekly']
+ if 'biomuell' in key and four:return ['biomuell_container']
  def detected(values):
   return [k for k,(_,_,_,patterns) in CATALOG.items() if any(match(p,v,exact=p in ('rest','lvp','glass')) for p in patterns for v in values)]
  # Descriptions are often generic instructions. Use only as a fallback.
@@ -148,28 +216,30 @@ def model(events, now, options, history, lang='de', allow_assume=True):
  grouped=defaultdict(list); unknown=set(); new_history=dict(history)
  for e in events:
   choices=classify(e,mappings,rules)
-  if len(choices)!=1:
-   if norm(e['title']) not in mappings or choices: unknown.add(e['title'])
-   continue
-  k=choices[0]; d=date.fromisoformat(e['date']); eid=f'{k}:{d.isoformat()}'
+  unmapped=len(choices)!=1
+  if unmapped:
+   if norm(e['title']) in mappings and not choices:continue
+   unknown.add(e['title']);k='unmapped_'+hashlib.sha256(norm(e['title']).encode()).hexdigest()[:20]
+  else:k=choices[0]
+  d=date.fromisoformat(e['date']); eid=f'{k}:{d.isoformat()}'
   h=history.get(eid,{}); status=h.get('status')
   if status=='missed' and h.get('replacement_date'):d=date.fromisoformat(h['replacement_date'])
   mode=modes.get(k,options.get('mode','either'))
-  due=d==today and now.time()>=time.fromisoformat(per.get(k,cutoff))
+  event_cutoff=e.get('cutoff',per.get(k,cutoff)); due=d==today and now.time()>=time.fromisoformat(event_cutoff)
   if allow_assume and not status and due and mode in ('either','time'):
    status='assumed'; new_history[eid]={'status':status,'date':d.isoformat(),'at':now.isoformat()}
   if allow_assume and not status and d==today and mode=='confirmation':
    status='pending_override'; new_history[eid]={'status':status,'date':d.isoformat(),'at':now.isoformat()}
   if status in ('confirmed','assumed','closed') or (d<today and status not in ('missed','pending_override')): continue
-  name,color=(custom.get(k,{}).get('name') or (CATALOG[k][0 if de else 1] if k in CATALOG else k), custom.get(k,{}).get('color') or (CATALOG[k][2] if k in CATALOG else '#78909c'))
+  name,color=(custom.get(k,{}).get('name') or (e['title'] if unmapped or k in LEGACY_TYPES else CATALOG[k][0 if de else 1] if k in CATALOG else k), custom.get(k,{}).get('color') or (CATALOG[k][2] if k in CATALOG else '#78909c'))
   days=(d-today).days; txt=('Überfällig' if de else 'Overdue') if days<0 else (('Heute' if de else 'Today') if days==0 else ('Morgen' if de else 'Tomorrow') if days==1 else (f'In {days} Tagen' if de else f'In {days} days'))
-  grouped[k].append(dict(type=k,name=name,color=color,date=d.isoformat(),days=days,text=txt,id=eid,status=status or 'pending',image=custom.get(k,{}).get('image',''),**({'original_date':eid.split(':',1)[1]} if h.get('replacement_date') else {})))
- known=set(grouped)|set(options.get('enabled',[]))|{x for x in mappings.values() if x}|{k for e in events for k in classify(e,mappings,rules) if len(classify(e,mappings,rules))==1}
+  grouped[k].append(dict(type=k,name=name,original_title=e['title'],color=color,date=d.isoformat(),days=days,text=txt,id=eid,status=status or 'pending',cutoff=event_cutoff,manual_id=e.get('manual_id'),note=e.get('description','') if e.get('manual_id') else '',mode=mode,can_confirm=(not unmapped and d==today and mode!='time' and (mode=='confirmation' or not due)),image=custom.get(k,{}).get('image') or ('/abfuhrinfolokal_static/unmapped.svg' if unmapped else f'/abfuhrinfolokal_static/{SPECIAL_TYPES[k][3]}.svg' if k in SPECIAL_TYPES else ''),unmapped=unmapped,**({'original_date':eid.split(':',1)[1]} if h.get('replacement_date') else {})))
+ known=set(grouped)|set(options.get('enabled',[]))|{x for x in mappings.values() if x}|{k for e in events if not e.get('manual_id') for k in classify(e,mappings,rules) if len(classify(e,mappings,rules))==1}
  upcoming=[]; rows=[]
  for k in sorted(known):
   entries=sorted({x['id']:x for x in grouped[k]}.values(),key=lambda x:x['date']); upcoming+=entries
   if entries: rows.append(entries[0]); continue
-  rows.append(dict(type=k,name=custom.get(k,{}).get('name') or (CATALOG[k][0 if de else 1] if k in CATALOG else k),color=custom.get(k,{}).get('color') or (CATALOG[k][2] if k in CATALOG else '#78909c'),date=None,days=None,text='Kein Termin bekannt' if de else 'No known collection',image=custom.get(k,{}).get('image','')))
+  rows.append(dict(type=k,name=custom.get(k,{}).get('name') or (CATALOG[k][0 if de else 1] if k in CATALOG else k),color=custom.get(k,{}).get('color') or (CATALOG[k][2] if k in CATALOG else '#78909c'),date=None,days=None,cutoff=per.get(k,cutoff),mode=modes.get(k,options.get('mode','either')),text='Kein Termin bekannt' if de else 'No known collection',image=custom.get(k,{}).get('image') or (f'/abfuhrinfolokal_static/{SPECIAL_TYPES[k][3]}.svg' if k in SPECIAL_TYPES else '')))
  upcoming.sort(key=lambda x:(x['date'],x['name'].casefold(),x['type'])); rows.sort(key=lambda x:(x['days'] is None,x['days'] or 0,x['name']))
  urgent=[x for x in upcoming if x['days']<=1]; next_rows=urgent or ([x for x in upcoming if x['date']==upcoming[0]['date']] if upcoming else [])
  return dict(rows=rows,upcoming=upcoming,next=next_rows,unknown=sorted(unknown),last=max((e['date'] for e in events),default=None)),new_history

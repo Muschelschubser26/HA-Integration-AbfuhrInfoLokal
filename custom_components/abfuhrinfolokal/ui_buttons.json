@@ -15,7 +15,9 @@
       "delete": "Löschen",
       "show": "Anzeigen",
       "reset": "Zurücksetzen",
-      "full_reset": "Vollständig zurücksetzen"
+      "full_reset": "Vollständig zurücksetzen",
+      "restore": "Wiederherstellen",
+      "revoke": "Freigaben widerrufen"
     },
     "en": {
       "back": "Back",
@@ -32,7 +34,9 @@
       "delete": "Delete",
       "show": "Show",
       "reset": "Reset",
-      "full_reset": "Reset completely"
+      "full_reset": "Reset completely",
+      "restore": "Restore",
+      "revoke": "Revoke permissions"
     }
   },
   "primary_keys": {
@@ -53,8 +57,8 @@
     "image_upload": "next",
     "image_confirm": "save",
     "rule_remove": "next",
-    "rule_confirm": "save",
-    "mapping_reset": "save",
+    "rule_confirm": "delete",
+    "mapping_reset": "reset",
     "empty_list": "back",
     "warning": "save",
     "warning_target": "save",
@@ -66,7 +70,7 @@
     "history_settings": "save",
     "backup_create": "backup",
     "backup_done": "back",
-    "backup_restore": "save",
+    "backup_restore": "restore",
     "calendar_delete": "delete",
     "calendar_readonly": "back",
     "history_delete": "delete",
@@ -103,6 +107,19 @@
     "reminder_delete_empty": "back",
     "source_switch": "save",
     "status_icons": "save",
-    "full_reset": "full_reset"
+    "full_reset": "full_reset",
+    "image_catalog": "ok",
+    "image_library_upload": "save",
+    "rules_menu": "next",
+    "rules_group": "next",
+    "rules_unmapped": "save",
+    "assignment_delete": "delete",
+    "manual_detail": "save",
+    "manual_manage": "next",
+    "manual_delete": "delete",
+    "rules_add": "save",
+    "analysis_revoke": "revoke",
+    "source_preview": "show",
+    "warning_area": "next"
   }
 }
