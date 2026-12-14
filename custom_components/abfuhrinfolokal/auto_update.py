@@ -1,29 +1,53 @@
-"""Opt-in daily calendar checks. Never replace an unrelated active source."""
+"""Independent periodic calendar discovery and safe import; never switch districts."""
+from .data_paths import data_path
 from copy import deepcopy
 from datetime import date,time
-from urllib.parse import urlsplit,urlunsplit,unquote_plus
 from .engine import classify,norm,match
-from .sources import combine,commit_source,future,importable,migrate,project
-from .settings import warning_settings
+from .sources import calendar_display_name, combine,commit_source,future,importable,migrate,project,active_id,source_kind,find_source,source_labels
+from .calendar_discovery import next_year_url,year_of_url,same_calendar,discover
+
+def url_update_modes(options):
+    """Return scoped URL update status for all configured sources in one pass.
+
+    0 disabled, 1 check, 2 check/import, -1 enabled without a suitable URL.
+    Only an imported URL in the same explicitly assigned area can establish
+    equivalence; unrelated or unassigned favourites cannot. This is a
+    configuration status, not a network-health or discovery-success indicator.
+    """
+    from .source_switch import validate_groups
+    cfg = options.get('auto_update', {})
+    sources = options.get('sources')
+    if sources is None:
+        sources = migrate(options)['sources']
+    if not cfg.get('enabled', False):
+        return dict.fromkeys(sources, 0)
+    enabled = 2 if cfg.get('auto_import', False) else 1
+    modes = dict.fromkeys(sources, -1)
+    for key, src in sources.items():
+        if source_kind(key, src) != 'url':
+            continue
+        from .source import validate_url
+        try:
+            validate_url(src.get('location') or '')
+        except (ValueError, TypeError, AttributeError):
+            continue
+        modes[key] = enabled
+    try:
+        groups = validate_groups(options.get('source_switch', {}).get('groups', []), sources)
+    except (ValueError, TypeError):
+        groups = []
+    for group in groups:
+        if any(modes[key] == enabled for key in group['sources']):
+            for key in group['sources']:
+                modes[key] = enabled
+    return modes
 
 
-def next_year_url(url):
-    """Change exactly one recognised year parameter; preserve other bytes."""
-    u=urlsplit(url); parts=u.query.split('&'); hits=[]
-    for i,part in enumerate(parts):
-        key,sep,value=part.partition('=')
-        if sep and unquote_plus(key).casefold() in ('year','jahr','calendar_year','calendaryear','kalenderjahr') and value.isascii() and len(value)==4 and value.isdigit() and 2000<=int(value)<2099:
-            hits.append((i,key,int(value)))
-    if len(hits)!=1:return None
-    i,key,year=hits[0];parts[i]=f'{key}={year+1}'
-    return urlunsplit((u.scheme,u.netloc,u.path,'&'.join(parts),u.fragment))
-
-
-def year_of_url(url):
-    candidate=next_year_url(url)
-    if not candidate:return None
-    old=urlsplit(url).query.split('&');new=urlsplit(candidate).query.split('&')
-    return next(int(a.partition('=')[2]) for a,b in zip(old,new) if a!=b)
+def url_update_mode(options, source_id):
+    if source_id == '__manual__':
+        return None
+    default = -1 if options.get('auto_update', {}).get('enabled', False) else 0
+    return url_update_modes(options).get(source_id, default)
 
 
 def new_events(events,opts,existing,today):
@@ -36,16 +60,6 @@ def new_events(events,opts,existing,today):
     unknown_new=any(norm(e['title']) not in mapping and not any(x['date']==e['date'] and norm(x['title'])==norm(e['title']) for x in existing) for e in fresh)
     return candidates,counts['new'] or int(unknown and unknown_new),unknown
 
-
-def same_calendar(a,b):
-    if not a or not b:return False
-    if a==b:return True
-    ay,by=year_of_url(a),year_of_url(b)
-    if ay is None or by is None:return False
-    # Compare scheme, path, all other parameters, and the year key, not unrelated numerical values.
-    def normalized(u):
-        a=urlsplit(u);n=urlsplit(next_year_url(u));return (a.scheme,a.netloc,a.path,tuple(x if x==y else x.partition('=')[0]+'=<year>' for x,y in zip(a.query.split('&'),n.query.split('&'))),a.fragment)
-    return normalized(a)==normalized(b)
 
 def check_cycle(today,last,state,years=()):
     """Resolve the calendar year of the check cycle for runtime and settings UI."""
@@ -67,69 +81,150 @@ def schedule(now,last,settings,state,count,threshold=4,years=()):
 
 
 async def check(runtime,now):
-    """Called in the existing update lock, with durable per-day attempt state."""
-    opts=runtime.options; cfg=opts.get('auto_update',{}); state=runtime.auto_check
-    if not cfg.get('enabled',False):return
-    favorites=opts.get('url_favorites',{});today=now.date();amount,unit,_=warning_settings(opts);threshold=amount if unit=='count' else 4
-    years=[y for f in favorites.values() if (y:=year_of_url(f['url']))]
-    action,cycle=schedule(now,runtime.data.get('last'),cfg,state,sum(1 for e in runtime.data.get('upcoming',[]) if e['days']>=0),threshold,years)
-    if action=='reset':
-        if state:state.clear();await runtime.save()
-        return
-    if not action:return
-    state.update(cycle=cycle,checked=today.isoformat(),stopped=action=='stop');await runtime.save()
-    de=not getattr(runtime.hass.config,'language',None) or runtime.hass.config.language.startswith('de'); lines=[]
-    if action=='stop':lines.append('Automatische Kalenderprüfung beendet. Bitte Kalender manuell prüfen.' if de else 'Automatic calendar check stopped. Please check the calendar manually.')
-    else:
-        from .source import download,parse_raw
-        current=migrate(opts); proposed=deepcopy(favorites); matches=[]
-        url_source=project(current,'url');url_location=url_source.get('location')
-        # A match for the active URL is safe to import; other favourites may be other addresses.
-        async def inspect(key,url,rolled):
-            favorite=favorites[key]; original=favorite['url']; active=bool(url_location and same_calendar(url_location,original))
-            try:
-                raw=await download(runtime.hass,url)
-                events,members=await parse_raw(runtime.hass,raw,{'member':url_source.get('member') if active and not rolled and url==url_location else None})
-                if members:raise ValueError('Multiple calendars')
-                existing=url_source.get('snapshot',[]) if active else []
-                candidates,n,unknown=new_events(events,url_source if active else opts,existing,today)
-                if not active:
-                    # No comparison against a different address: only dates beyond active calendar.
-                    n=sum(e['date']>(runtime.data.get('last') or today.isoformat()) for e in events if norm(e['title']) not in opts.get('mappings',{}) or opts['mappings'][norm(e['title'])] is not None)
-                if n:
-                    matches.append((key,url,active,candidates,unknown));return True
-                return False
-            except Exception:
-                lines.append(f'{favorite["name"]}: '+('Kalender nicht verfügbar oder mehrdeutig.' if de else 'Calendar unavailable or ambiguous.'));return False
-        for key,f in favorites.items():await inspect(key,f['url'],False)
-        if not matches:
-            for key,f in favorites.items():
-                url=next_year_url(f['url'])
-                if url:await inspect(key,url,True)
-        imported=False
-        for key,url,active,events,unknown in matches:
-            proposed[key]['url']=url
-            lines.append(f'{favorites[key]["name"]}: '+('Neue Termine gefunden.' if de else 'New dates found.'))
-            if cfg.get('auto_import') and active and not unknown and not imported:
-                target=project(current,'url');target['snapshot'],_=combine(target.get('snapshot',[]),events,target,True);target['location']=url
-                if url!=url_location:target.pop('member',None)
-                current=commit_source(target,'url',opts['source']);imported=True
-            else:lines.append('Manueller Import erforderlich.' if de else 'Manual import required.')
-        if not matches:lines.append('Keine neuen Kalendertermine gefunden.' if de else 'No new calendar dates found.')
-        if proposed!=favorites or imported:
-            # Never overwrite concurrent UI edits. Back up before changing any entry data.
-            if (dict(runtime.entry.data)|dict(runtime.entry.options))==opts:
-                from .local_storage import Backup
-                from .const import DOMAIN
-                h=runtime.hass;backup=Backup(h.config.path(DOMAIN,'backups',runtime.entry.entry_id,'before_auto_update.json'),h.config.path(DOMAIN,'images'),h.config.path(DOMAIN,'calendars'))
-                try:
-                    await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),'history':runtime.history,'sent':runtime.sent,'warnings':runtime.warnings,'auto_check':state,'calendar_cache':runtime.calendar_cache,'date':now.isoformat()})
-                    if (dict(runtime.entry.data)|dict(runtime.entry.options))!=opts:raise ValueError('Concurrent configuration change')
-                    current['url_favorites']=proposed;h.config_entries.async_update_entry(runtime.entry,options=current)
-                    if imported:lines.append('Kalender automatisch importiert.' if de else 'Calendar imported automatically.')
-                except Exception:lines.append('Speichern fehlgeschlagen; bisherige Daten bleiben erhalten.' if de else 'Save failed; existing data retained.')
-            else:lines.append('Konfiguration geändert; Import nicht ausgeführt.' if de else 'Configuration changed; import not performed.')
+    """Independent periodic discovery; deliver only newly discovered/imported occurrences."""
+    from .schedule_rules import auto_settings,check_due
+    from .calendar_discovery import same_member
+    from .url_analysis import CONSENT, EVENTS, recognition, set_consent
+    from hashlib import sha256
+    import json
+    opts=runtime.options; cfg=auto_settings(opts.get('auto_update',{}));state=runtime.auto_check
+    if not cfg['enabled']:return
+    if state.get('pending_notifications'):await deliver_pending(runtime,now)
+    if not check_due(now,cfg,state.get('last_check')):return
+    current=migrate(opts);labels=source_labels(current,getattr(runtime.hass.config,'language','de') or 'de',lambda loc:calendar_display_name(runtime.hass,loc));favorites=deepcopy(opts.get('url_favorites',{}))
+    targets={}
+    for key,favorite in favorites.items():
+        if not any(same_calendar(favorite['url'],f['url']) and same_member(favorite.get('member'),f.get('member')) for f in targets.values()):targets[key]=favorite
+    for sid,src in current['sources'].items():
+        if source_kind(sid,src)!='url' or not src.get('location'):continue
+        if not any(same_calendar(src['location'],f['url']) and same_member(f.get('member'),src.get('member')) for f in targets.values()):
+            targets['__active__' if sid=='url' else sid]={'name':labels.get(sid,'ICS'),'url':src['location'],'member':src.get('member'),'discovery_url':src.get('discovery_url')}
+    state['last_check']=now.isoformat();await runtime.save()
+    de=not getattr(runtime.hass.config,'language',None) or runtime.hass.config.language.startswith('de');today=now.date();seen=state.setdefault('announced',{});messages=[];changed=False
+    for key,favorite in targets.items():
+        original=favorite['url'];sid=find_source(current,'url',original,favorite.get('member'));active=sid is not None;source=project(current,sid) if active else {**current,'mappings':{},'member':favorite.get('member')}
+        root=favorite.get('discovery_url') or original
+        found=await discover(runtime.hass,root)
+        if root!=original and not any(same_calendar(c['url'],original) and same_member(favorite.get('member'),c['member']) for c in found):found+=await discover(runtime.hass,original)
+        eligible=[c for c in found if same_calendar(original,c['url']) and same_member(source.get('member') if active else favorite.get('member'),c['member'])]
+        # Never choose an unselected district or a different ZIP member.
+        existing=source.get('snapshot',[]) if active else []
+        # For a favourite with no imported snapshot, the initially selected calendar is already known.
+        if not active and key not in seen:
+            existing=[e for c in eligible if c['url']==original for e in c['events']]
+        for candidate in found:
+            if candidate not in eligible and candidate['url']==original and candidate['member']==favorite.get('member'):eligible.append(candidate)
+        # A portal may publish its next calendar at a completely new address. Report
+        # explicitly advertised alternatives even while the old selected calendar works.
+        baseline=max([year_of_url(original) or today.year]+[int(e['date'][:4]) for e in existing])
+        options=[c for c in found if c not in eligible and max(c['years'],default=0)>baseline]
+        if options and cfg['notify_found']:
+            novel={sha256(json.dumps([key,c['url'],c['member'],c['years']]).encode()).hexdigest() for c in options}-set(seen.get(key,[]))
+            novel-=set().union(*(set(x['novel']) for x in state.get('pending_notifications',[]) if x['key']==key))
+            if novel:messages.append((key,(f'{favorite["name"]}: Weitere Kalender gefunden. Bitte Abfuhrgebiet manuell auswählen.' if de else f'{favorite["name"]}: Additional calendars found. Select the collection area manually.'),novel,0))
+        if not eligible:continue
+        approved=current.get(CONSENT,{})
+        if root in approved:
+            chosen=next((c for c in eligible if c['url']==original),eligible[0])
+            status=recognition(root,eligible,chosen)
+            # Refresh even a previously (incorrectly) positive result after a completed check.
+            if status in (0,1) and approved[root]!=status:set_consent(current,root,True,status);changed=True
+        if len({c['url'] for c in eligible})!=len(eligible):continue
+        events=[e for c in eligible for e in c['events']]
+        if not active:
+            # New independent source: no mapping from another district. Only unique classifications.
+            for e in future(events,today):
+                types=classify(e,{},source.get('rules',[]))
+                if len(types)==1:source['mappings'][norm(e['title'])]=types[0]
+        candidates,n,unknown=new_events(events,source,existing,today)
+        mapping=source.get('mappings',{});rules=source.get('rules',[])
+        if not active and cfg['auto_import'] and not unknown and candidates:n=len(candidates)
+        def identity(e):
+            types=classify(e,mapping,rules);return (e['date'],types[0] if len(types)==1 else norm(e['title']))
+        previous={identity(e) for e in existing};fresh=[e for e in future(events,today) if mapping.get(norm(e['title']),'__unknown__') is not None and identity(e) not in previous]
+        if not n and not fresh:
+            if not active and key not in seen:seen[key]=sorted({sha256(json.dumps([key,*identity(e)],ensure_ascii=False).encode()).hexdigest() for e in existing})
+            continue
+        newest=max(eligible,key=lambda c:max(c['years'],default=0))
+        # Hash occurrences individually, so a moving date window or a later addition is not a repeated alert.
+        fresh_by_fingerprint={sha256(json.dumps([key,*identity(e)],ensure_ascii=False).encode()).hexdigest():e for e in fresh}
+        fingerprints=set(fresh_by_fingerprint)
+        known=set(seen.get(key,[]))|{sha256(json.dumps([key,*identity(e)],ensure_ascii=False).encode()).hexdigest() for e in existing};seen[key]=sorted(known)[-20000:];novel=fingerprints-known
+        novel-=set().union(*(set(x['novel']) for x in state.get('pending_notifications',[]) if x['key']==key))
+        # A stable occurrence ID can establish a date/type change; a similar title alone cannot.
+        changed_ids={('id',e['id']) for e in existing if e.get('id')}|{('source_uid',e['source_uid']) for e in existing if e.get('source_uid')}
+        successor_years={y for c in eligible if c['url']!=original for y in c['years'] if y>baseline and year_of_url(c['url'])==y}
+        years_by_kind={'year':set(),'changed':set(),'new':set()}
+        for fingerprint in novel:
+            event=fresh_by_fingerprint[fingerprint];year=int(event['date'][:4])
+            kind='changed' if any((field,event.get(field)) in changed_ids for field in ('id','source_uid')) else 'year' if year in successor_years else 'new'
+            years_by_kind[kind].add(year)
+        found_text='\n'.join(calendar_found_message(favorite['name'],years,de,kind) for kind,years in years_by_kind.items() if years)
+        imported_count=0
+        if cfg['auto_import'] and not unknown and n:
+            if not active:
+                source=deepcopy(current);source.pop('discovery_url',None);source.update(source='url',location=original,member=favorite.get('member'),mappings=deepcopy(mapping),snapshot=[]);
+                if favorite.get('discovery_url'):source['discovery_url']=favorite['discovery_url']
+            merged,counts=combine(existing if active else [],candidates,source,True)
+            if counts['new']:
+                source.update(snapshot=merged,location=newest['url'],member=newest['member']);source[CONSENT]=deepcopy(current.get(CONSENT,{}));source[EVENTS]=deepcopy(current.get(EVENTS,{}));current=commit_source(source,'url',active_id(opts));changed=True;imported_count=counts['new']
+        if key in favorites and newest['url']!=original and (active or not unknown):
+            favorites[key]={**favorite,'url':newest['url']}
+            if newest['member']:favorites[key]['member']=newest['member']
+            else:favorites[key].pop('member',None)
+            changed=True
+        text=[]
+        if novel and cfg['notify_found']:text.append(found_text)
+        if imported_count and cfg['notify_imported']:
+            from .i18n import collection_count
+            text.append(collection_count(imported_count,'de' if de else 'en','new')+(' automatisch importiert.' if de else ' imported automatically.'))
+        if novel and cfg['notify_found'] and cfg['auto_import'] and not imported_count:
+            text.append(('Kein automatischer Import: Abfallarten zuordnen.' if de else 'No automatic import: assign waste types.') if unknown else ('Keine neuen importierbaren Abholtermine.' if de else 'No new importable collection dates.'))
+        if text:messages.append((key,'\n'.join(text),novel,imported_count))
+        elif fingerprints:seen[key]=sorted(known|fingerprints)[-20000:]
+    if changed:
+        from .local_storage import Backup
+        from .const import DOMAIN
+        h=runtime.hass;backup=Backup(data_path(h,'backups',runtime.entry.entry_id,'before_auto_update.json'),data_path(h,'images'),data_path(h,'calendars'))
+        if (dict(runtime.entry.data)|dict(runtime.entry.options))!=opts:return
+        try:
+            await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),'history':runtime.history,'sent':runtime.sent,'warnings':runtime.warnings,'auto_check':state,'source_states':getattr(runtime,'source_states',{}),'manual_history':getattr(runtime,'manual_history',{}),'manual_sent':getattr(runtime,'manual_sent',{}),'calendar_cache':runtime.calendar_cache,'date':now.isoformat()})
+            if (dict(runtime.entry.data)|dict(runtime.entry.options))!=opts:return
+            current['url_favorites']=favorites;h.config_entries.async_update_entry(runtime.entry,options=current)
+        except Exception as exc:runtime._delivery_warning('auto_check_save',exc);return
+    # Persist successful import/discovery announcements before delivering. Retry on later ticks.
+    pending=state.setdefault('pending_notifications',[])
     selected=cfg.get('channels',['persistent'] if cfg.get('notify',True) else [])
-    for channel,target in runtime._delivery_targets(selected,cfg):
-        try:await runtime._deliver(channel,target,'AbfuhrInfoLokal','\n'.join(lines),f'abfuhrinfolokal_{runtime.entry.entry_id}_auto_check',{'event_kind':'calendar_check','result':'\n'.join(lines)})
-        except Exception as exc:runtime._delivery_warning('auto_check',exc)
+    for key,message,novel,count in messages:
+        ident=sha256(json.dumps([key,message,sorted(novel),count],ensure_ascii=False).encode()).hexdigest()
+        if not any(p['id']==ident for p in pending):
+            pending.append({'id':ident,'key':key,'message':message,'novel':sorted(novel),'count':count,'targets':[list(x) for x in runtime._delivery_targets(selected,cfg)],'done':[]})
+    await runtime.save()
+    await deliver_pending(runtime,now)
+
+async def deliver_pending(runtime,now):
+    """Deduplicate each target durably, and retry failed channels without repeating successes."""
+    state=runtime.auto_check;pending=state.get('pending_notifications',[]);seen=state.setdefault('announced',{})
+    for item in list(pending):
+        for channel,target in item['targets']:
+            delivery=[channel,target]
+            if delivery in item['done']:continue
+            try:
+                await runtime._deliver(channel,target,'AbfuhrInfoLokal',item['message'],f'abfuhrinfolokal_{runtime.entry.entry_id}_auto_check_{item["key"]}',{'event_kind':'calendar_check','result':item['message'],'imported_count':item['count']})
+                item['done'].append(delivery);await runtime.save()
+            except Exception as exc:runtime._delivery_warning('auto_check',exc)
+        if all(x in item['done'] for x in item['targets']):
+            seen[item['key']]=sorted(set(seen.get(item['key'],[]))|set(item['novel']))[-20000:];pending.remove(item);await runtime.save()
+
+
+def calendar_found_message(name, years, de, kind='new'):
+    """Report confirmed discovery types and actual years without technical URL prefixes."""
+    name=name.removeprefix('Kalender-URL – ').removeprefix('Calendar URL – ')
+    years=sorted(set(years))
+    if de:
+        period=(' für das Jahr '+str(years[0])) if len(years)==1 else (' für die Jahre '+', '.join(map(str,years[:-1]))+' und '+str(years[-1])) if years else ''
+        if kind=='year':return f'Für die Datenquelle {name} '+('wurde ein neuer Jahreskalender' if len(years)==1 else 'wurden neue Jahreskalender')+period+' gefunden.'
+        return f'Für die Datenquelle {name} wurden '+('geänderte' if kind=='changed' else 'neue')+f' Abholtermine{period} gefunden.'
+    period=(' for '+str(years[0])) if len(years)==1 else (' for '+', '.join(map(str,years[:-1]))+' and '+str(years[-1])) if years else ''
+    if kind=='year':return ('A new annual calendar' if len(years)==1 else 'New annual calendars')+period+(' was' if len(years)==1 else ' were')+f' found for the data source {name}.'
+    return ('Changed' if kind=='changed' else 'New')+f' collection dates{period} were found for the data source {name}.'

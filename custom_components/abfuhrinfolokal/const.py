@@ -1,3 +1,3 @@
 DOMAIN='abfuhrinfolokal'
-REVISION='0.1.1-Prod-R0013'
+REVISION='0.1.3-Prod-R0043'
 PLATFORMS=['sensor','button','binary_sensor']

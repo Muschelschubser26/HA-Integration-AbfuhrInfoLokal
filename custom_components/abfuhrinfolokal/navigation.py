@@ -8,7 +8,7 @@ import voluptuous as vol
 
 COMMAND = 'ail_navigation'
 BACK = 'ail_back'
-DRAFT_FIELDS = ('opts', 'events', 'members', 'selected', 'pending_image', 'selected_rule', 'pending_warning', 'pending_reminder', 'selected_reminder','previous_active','ignored_past','pending_calendar','pending_download','preview_day','selected_image_delete','history_filter','selected_missed','checked_url','valid_members','favorite_import','favorite_name','favorite_key','favorite_delete_keys','pending_reset')
+DRAFT_FIELDS = ('opts', 'events', 'members', 'selected', 'pending_image', 'selected_rule', 'pending_warning', 'selected_warning_area', 'pending_reminder', 'selected_reminder','previous_active','ignored_past','pending_calendar','pending_download','preview_day','selected_image_delete','history_filter','selected_missed','checked_url','valid_members','favorite_import','favorite_name','favorite_key','favorite_delete_keys','pending_reset','discovered','address_details','assignment_type','assignment_entry','type_image_draft','manual_selected','manual_draft','analysis_draft','local_receipt','local_folder','analysis_token')
 SCHEMA_FIELDS = ('_type_schema', '_rule_schema', '_reminder_schema','_auto_schema')
 
 
@@ -20,13 +20,32 @@ class NavigationSchema(vol.Schema):
 
     def __call__(self, data):
         if isinstance(data, dict) and COMMAND in data:
-            if data[COMMAND] not in ('back', 'cancel','check','continue') or set(data) - {COMMAND, 'draft','verified'} or not isinstance(data.get('draft', {}), dict):
+            if data[COMMAND] not in ('back', 'cancel','check','continue','image') or set(data) - {COMMAND, 'draft','verified'} or not isinstance(data.get('draft', {}), dict):
                 raise vol.Invalid('Invalid navigation command')
             if data[COMMAND]=='continue':
                 if not isinstance(data.get('verified',False),bool):raise vol.Invalid('Invalid verification status')
                 return {COMMAND:'continue','draft':self.normal_schema(data.get('draft',{})),'verified':data.get('verified',False)}
             return {COMMAND: data[COMMAND], 'draft': data.get('draft', {})}
         return self.normal_schema(data)
+
+
+class MenuNavigationSchema(vol.Schema):
+    """Advertise only visible routes; accept the footer's private back command.
+
+    HA serializes the underlying schema for the frontend. The reserved route
+    must never be in that schema (or menu_options), even for a single frame.
+    Only an actual submenu permits the separate, exact navigation payload.
+    """
+    def __init__(self, routes, *, allow_back):
+        super().__init__({vol.Required('next_step_id'): vol.In(routes)})
+        self.allow_back = allow_back
+
+    def __call__(self, data):
+        if isinstance(data, dict) and data.get('next_step_id') == BACK:
+            if self.allow_back and set(data) == {'next_step_id'}:
+                return {'next_step_id': BACK}
+            raise vol.Invalid('Invalid menu navigation command')
+        return super().__call__(data)
 
 
 def _snapshot(flow):
@@ -50,7 +69,7 @@ def _fields(step):
 
 def _draft(frame, values):
     # Never carry forward destructive confirmations or import approval.
-    return deepcopy({k: v for k, v in values.items() if k in _fields(frame['step']) and k not in {'confirm', 'ignore_existing', 'remove', 'reset_mappings', 'clear_reminders', 'file'}})
+    return deepcopy({k: v for k, v in values.items() if k in _fields(frame['step']) and k not in {'confirm', 'ignore_existing', 'remove', 'reset_mappings', 'clear_reminders', 'file','change_image','delete_local'}})
 
 
 def _render(flow, frame):
@@ -58,9 +77,9 @@ def _render(flow, frame):
     back = len(flow._ail_frames) > 1
     step['description_placeholders'] = {**(step.get('description_placeholders') or {}), COMMAND: 'back' if back else 'root'}
     if step['type'] == 'menu':
-        routes = [x for x in step['menu_options'] if x != BACK] + ([BACK] if back else [])
-        step['menu_options'] = [x for x in routes if x != BACK]
-        step['data_schema'] = vol.Schema({vol.Required('next_step_id'): vol.In(routes)})
+        routes = [x for x in step['menu_options'] if x != BACK]
+        step['menu_options'] = routes
+        step['data_schema'] = MenuNavigationSchema(routes, allow_back=back)
     elif back or step['step_id'] in ('location_url','favorite_add','favorite_detail'):
         schema = step.get('data_schema') or vol.Schema({})
         if frame.get('draft'):
@@ -84,6 +103,10 @@ def _back(flow, values=None):
 
 def _cancel(flow):
     frames = flow._ail_frames
+    # Cancel an image sub-flow back to the unsaved waste-type form.
+    image_parent=next((i for i in range(len(frames)-2,-1,-1) if frames[i]['step']['step_id']=='type_detail'),None) if frames[-1]['step']['step_id'] in ('image_detail','image_upload','image_confirm') else None
+    if image_parent is not None:
+        del frames[image_parent+1:];flow._ail_redo.clear();_restore(flow,frames[-1]['state']);return _render(flow,frames[-1])
     parent = next((i for i in range(len(frames)-2, -1, -1) if frames[i]['step']['type'] == 'menu'), 0)
     del frames[parent+1:]
     flow._ail_redo.clear()
@@ -105,6 +128,9 @@ def _wrap(method):
                 return _back(self, user_input.get('draft', {}))
             if user_input.get(COMMAND) == 'cancel' or (method.__name__ == 'async_step_preview' and user_input.get('confirm') is False):
                 return _cancel(self)
+            if user_input.get(COMMAND)=='image':
+                if frames[-1]['step']['step_id']!='type_detail':raise vol.Invalid('Invalid image step')
+                user_input={**_draft(frames[-1],user_input.get('draft',{})),'change_image':True}
             if user_input.get(COMMAND)=='check':
                 if frames[-1]['step']['step_id'] not in ('location_url','favorite_add','favorite_detail'):raise vol.Invalid('Invalid check step')
                 user_input={**_draft(frames[-1],user_input.get('draft',{})),'ail_check':True}
@@ -130,7 +156,9 @@ def _wrap(method):
         frame = {'step': result, 'state': _snapshot(self), 'key': key, 'draft': {}, 'via': method.__name__}
         ancestor = next((i for i in range(len(frames)-1, -1, -1) if frames[i]['key'] == key), None)
         if ancestor is not None:
-            if ancestor == len(frames)-1:
+            if result['step_id']=='type_detail' and getattr(self,'type_image_draft',None):
+                frame['draft']={k:v for k,v in self.type_image_draft.items() if k in _fields(result) and k!='change_image'}
+            elif ancestor == len(frames)-1:
                 frame['draft'] = frames[ancestor]['draft']
             else:
                 self._ail_redo.clear()

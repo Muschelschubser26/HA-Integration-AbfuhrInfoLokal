@@ -6,8 +6,8 @@ import re
 
 DASHBOARD_DEFAULTS={
  'minimal':{'show_images':True,'show_date':True,'show_actions':False,'size':'standard','pulse':False,'pulse_when':'today','pulse_speed':'normal','pulse_strength':'soft','pulse_color':'auto'},
- 'compact':{'show_images':True,'show_date':True,'show_actions':False,'highlight':True,'show_unknown':True,'sort':'date','size':'standard'},
- 'preview':{'show_images':True,'show_weekday':True,'show_days':True,'group_month':False,'days':30,'size':'standard'},
+ 'compact':{'show_images':True,'show_date':True,'show_actions':False,'highlight':True,'show_unknown':True,'sort':'date','sort_direction':'asc','size':'standard'},
+ 'preview':{'show_actions':False,'show_images':True,'show_weekday':True,'show_days':True,'group_month':False,'days':30,'size':'standard'},
 }
 
 PULSE_CHOICES={
@@ -35,11 +35,22 @@ def dashboard_defaults(opts,mode):
     if mode=='preview': result['days']=int(opts.get('preview_days',30))
     else: result['show_actions']=opts.get('show_actions',False)
     result.update(saved)
+    result['size']=result['size'] if result['size'] in ('small','standard','large') else 'standard'
+    if mode=='compact':
+        if result['sort'] not in ('date','alpha','remaining','custom'):result['sort']='date'
+        if result['sort_direction'] not in ('asc','desc'):result['sort_direction']='asc'
+    POSITIONS=('left','after_left','after_middle','after_right');SIZES=('small','standard','large')
+    legacy={'left':'left','right':'after_middle'}.get(saved.get('image_position'),saved.get('image_position','after_left'))
+    positions=saved.get('image_positions',{})
+    result['image_positions']={}
+    for k in SIZES:
+        position=positions.get(k,legacy)
+        result['image_positions'][k]=position if position in POSITIONS else 'after_left'
+    result['image_position']=result['image_positions'].get(result['size'],'after_left')
     if 'date_format' not in saved:
         if mode=='preview': result['date_format']='both' if result.get('show_weekday',True) else 'date'
         else: result['date_format']='both' if result.get('show_date',False) else 'none'
     if result['date_format'] not in ('none','weekday','date','both'):result['date_format']='both'
-    result['size']=result['size'] if result['size'] in ('small','standard','large') else 'standard'
     if mode=='minimal':
         for key,choices in PULSE_CHOICES.items():
             if result[key] not in choices:result[key]=DASHBOARD_DEFAULTS[mode][key]
@@ -54,8 +65,52 @@ def reminders(opts):
         v=dict(r); v.setdefault('id',hashlib.sha256(repr(sorted(r.items())).encode()+str(i).encode()).hexdigest()[:20]); v.setdefault('name',''); v.setdefault('types',[v.get('type','all')]); v.setdefault('enabled',True); v.setdefault('suppress_confirmed',True); out.append(v)
     return out
 
+# Stable area identifiers follow the group rather than its currently active source.
+ALL_AREAS = '__all__'
+WARNING_FIELDS = ('warning_enabled','warning_unit','warning_amount','warning_days','warning_scope',
+                  'warning_repeat','warning_channels','warning_channel','warning_mobile_targets',
+                  'warning_script_targets','warning_target','warning_time','warning_weekday','warning_monthday')
+
+
+def notification_areas(options):
+    from .source_switch import validate_groups
+    # Validating group membership never needs to copy the calendar snapshots.
+    cfg = options.get('source_switch', {})
+    if not isinstance(cfg, dict) or not cfg.get('groups'):
+        return []
+    try:
+        return validate_groups(cfg['groups'], options.get('sources', {}))
+    except (ValueError, TypeError, AttributeError):
+        return []
+
+
+def source_area(options, source_id):
+    return next(('area:'+g['id'] for g in notification_areas(options) if source_id in g['sources']), None)
+
+
+def warning_profile(options, area):
+    """Absent overrides inherit globals; never apply another area's settings."""
+    if area is None or area == ALL_AREAS:
+        return options
+    profiles = options.get('area_warnings', {})
+    profile = profiles.get(area) if isinstance(profiles, dict) else None
+    if not isinstance(profile, dict):
+        return options
+    # A saved profile is independent of later global changes. Clear old global
+    # targets and schedule keys before reading the explicitly saved profile.
+    return {**{k:v for k,v in options.items() if k not in WARNING_FIELDS},
+            **{k:v for k,v in profile.items() if k in WARNING_FIELDS}}
+
+
+def reminder_applies(rule, area, manual=False):
+    scope = rule.get('area_ids', [ALL_AREAS])
+    return (isinstance(scope, list) and (ALL_AREAS in scope or
+            (not manual and area is not None and area in scope)))
+
+
 def new_reminder():
-    return {'id':uuid4().hex,'name':'','types':['all'],'lead':1,'time':'18:00:00','channel':'persistent','target':'','enabled':True,'suppress_confirmed':True}
+    # A new rule requires an explicit waste-type selection; legacy rules are unchanged.
+    return {'id':uuid4().hex,'name':'','types':[],'lead':1,'time':'18:00:00','channel':'persistent','target':'','enabled':True,'suppress_confirmed':True}
 
 def subtract_months(day,months):
     n=day.year*12+day.month-1-months; y,m=divmod(n,12); m+=1
@@ -78,8 +133,8 @@ def normalized_types(values):
 
 def image_url(value):
     if isinstance(value,str) and re.fullmatch(r'/local/abfuhrinfolokal/[A-Za-z0-9_/-]+\.(?:png|jpe?g|webp|svg)',value,re.I) and '..' not in value:return value
-    if isinstance(value,str) and re.fullmatch(r'/abfuhrinfolokal_images/[0-9a-f]{64}\.png',value):return value
-    if isinstance(value,str) and re.fullmatch(r'/abfuhrinfolokal_static/[a-z_]+\.svg',value):return value
+    if isinstance(value,str) and re.fullmatch(r'/abfuhrinfolokal_images/[0-9a-f]{64}\.(?:png|webp|gif|jpe?g|svg)',value):return value
+    if isinstance(value,str) and re.fullmatch(r'/abfuhrinfolokal_static/(?:[a-z_]+\.svg|three_d_(?:bin|container)_(?:gray|yellow|blue|brown|red|taupe|teal|green|olive|purple)\.png)',value):return value
     return ''
 
 

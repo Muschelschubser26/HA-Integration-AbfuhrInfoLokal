@@ -40,7 +40,7 @@
       },
       "mapping": {
         "title": "Map waste types",
-        "description": "Review and confirm suggestions.  \nOriginal titles: {titles}",
+        "description": "Review and confirm suggestions.",
         "data": {},
         "submit": "Next"
       },
@@ -48,14 +48,14 @@
         "title": "Import preview",
         "description": "Collections from today: {count} (New: {new})  \n{first} - {last}\n\nWaste types:\n\n{types}\n\nExisting: {existing}  \nChanged: {changed}\n\nPast dates ignored: {past}\n\nWith the option enabled, existing events are retained. Otherwise matching future events are updated; historical events are preserved.",
         "data": {
-          "confirm": "Confirm import",
+          "confirm": "Import collections",
           "ignore_existing": "Ignore existing collections:"
         },
         "submit": "Import"
       },
       "location_file": {
         "title": "Import local calendar file",
-        "description": "Upload a file or enter an existing local file path.",
+        "description": "Upload a file or select an existing local calendar file.",
         "data": {
           "location": "Local file path (optional):",
           "file": "Upload file:"
@@ -71,14 +71,19 @@
         "submit": "Next"
       },
       "location_url": {
-        "title": "Import calendar from URL",
+        "title": "Import URL calendar",
         "description": "Select a favourite or enter a calendar address.",
         "data": {
           "favorite": "Favourites:",
           "location": "URL:",
-          "save_favorite": "Save as favourite:"
+          "save_favorite": "Save as favourite:",
+          "calendar_choice": "Available calendars:",
+          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change"
         },
-        "submit": "Next"
+        "submit": "Next",
+        "data_description": {
+          "share_url": "Submission is voluntary. Only the specified calendar URL and the result of automatic year-change recognition are transmitted. No other Home Assistant data, device information or usage data are transmitted. The information is used exclusively to improve automatic year-change recognition. The hosting provider may record the IP address in server logs for technical reasons. AbfuhrInfoLokal does not store or analyse this IP address. Only approve publicly accessible calendar URLs without personal data or credentials."
+        }
       },
       "favorite_import_name": {
         "title": "Add new favourite",
@@ -101,14 +106,15 @@
       "init": {
         "title": "AbfuhrInfoLokal - Configuration",
         "menu_options": {
+          "source_menu": "Calendar and data sources",
           "waste_menu": "Waste types",
-          "images": "Image management",
-          "times": "Collection times",
-          "reminders": "Information and reminders",
+          "manual_menu": "Additional collections",
+          "times": "Collection time",
+          "reminders": "Calendar monitoring and reminders",
           "dashboard": "Cards – settings",
+          "images": "Image catalog",
           "history": "Data management",
-          "about": "About",
-          "source_menu": "Calendar and data sources"
+          "about": "About"
         }
       },
       "source": {
@@ -149,7 +155,7 @@
       },
       "mapping": {
         "title": "Map waste types",
-        "description": "Review and confirm suggestions.  \nOriginal titles: {titles}",
+        "description": "Review and confirm suggestions.",
         "data": {},
         "submit": "Next"
       },
@@ -157,7 +163,7 @@
         "title": "Import preview",
         "description": "Collections from today: {count} (New: {new})  \n{first} - {last}\n\nWaste types:\n\n{types}\n\nExisting: {existing}  \nChanged: {changed}\n\nPast dates ignored: {past}\n\nWith the option enabled, existing events are retained. Otherwise matching future events are updated; historical events are preserved.",
         "data": {
-          "confirm": "Confirm import",
+          "confirm": "Import collections",
           "ignore_existing": "Ignore existing collections:"
         },
         "submit": "Import"
@@ -175,6 +181,7 @@
         "description": "Custom name, color and cutoff.",
         "data": {
           "name": "Display name:",
+          "change_image": "Change bin image",
           "color": "Color (hex):",
           "cutoff": "Collection cutoff:",
           "mode": "Completion mode:",
@@ -185,11 +192,11 @@
         "submit": "Save"
       },
       "rules": {
-        "title": "Add recognition rule",
+        "title": "Edit assignment",
         "data": {
           "pattern": "Search term:",
           "field": "Calendar field:",
-          "type": "Waste type:",
+          "type": "Own waste type:",
           "exact": "Exact match:"
         },
         "submit": "Save",
@@ -199,7 +206,7 @@
         }
       },
       "times": {
-        "title": "Collection times",
+        "title": "Collection time",
         "description": "Default cutoff and completion mode.",
         "data": {
           "cutoff": "Collection cutoff:",
@@ -208,13 +215,12 @@
         "submit": "Save"
       },
       "reminders": {
-        "title": "Information and reminders",
+        "title": "Calendar monitoring and reminders",
         "menu_options": {
           "warning": "Calendar monitoring",
           "reminder_edit": "View and edit reminders",
           "reminder_add": "Add new reminder",
-          "reminder_delete": "Delete reminders",
-          "auto_update": "Automatic calendar update"
+          "reminder_delete": "Delete reminders"
         }
       },
       "history": {
@@ -223,7 +229,6 @@
           "history_settings": "Collection history",
           "backup_create": "Create backup",
           "backup_restore": "Restore backup",
-          "history_delete": "Delete collection history",
           "types_reset": "Reset waste types",
           "full_reset": "Reset AbfuhrInfoLokal completely"
         },
@@ -239,20 +244,22 @@
         "title": "Waste types",
         "menu_options": {
           "types": "Edit waste types",
-          "rules_menu": "Advanced recognition rules"
+          "rules_menu": "Assign waste types"
         }
       },
       "images": {
-        "title": "Image management",
+        "title": "Image catalog",
         "menu_options": {
-          "image_assign": "Assign bin image",
-          "image_delete": "Delete custom images"
+          "image_assign": "Assign an image to a waste type",
+          "image_library_upload": "Add own image",
+          "image_delete": "Delete custom images",
+          "image_catalog": "Browse image catalog"
         }
       },
       "image_detail": {
-        "title": "Select bin image",
+        "title": "Select image",
         "data": {
-          "image": "Bin image:"
+          "image": "Image:"
         },
         "submit": "Save",
         "description": "Select the desired image directly."
@@ -260,7 +267,7 @@
       "dashboard": {
         "title": "Cards – settings",
         "menu_options": {
-          "dashboard_view": "Card appearance",
+          "dashboard_view": "Central card settings",
           "dashboard_minimal": "Minimal view",
           "dashboard_compact": "Compact overview",
           "dashboard_preview": "Collection preview",
@@ -274,7 +281,7 @@
           "file": "Image file:"
         },
         "submit": "Next",
-        "description": "PNG, JPG or WebP, up to 5 MB."
+        "description": "SVG, PNG, WebP, JPG/JPEG, GIF. Maximum 2 MB (SVG 256 KB). Raster images: 64–2048 pixels per side, recommended 256 × 256 pixels. Animations are preserved."
       },
       "image_confirm": {
         "title": "Image preview",
@@ -283,27 +290,27 @@
         "description": "![Preview]({image})"
       },
       "rule_remove": {
-        "title": "Remove recognition rule",
+        "title": "Delete assignment",
         "data": {
-          "rule": "Rule:"
+          "rule": "Assignment:"
         },
         "submit": "Next"
       },
       "rule_confirm": {
-        "title": "Remove rule",
+        "title": "Delete assignment",
         "data": {
-          "confirm": "Confirm removal"
+          "confirm": "Delete assignment"
         },
-        "submit": "Save",
-        "description": "Remove selected rule?"
+        "submit": "Delete",
+        "description": "Delete the selected assignment?"
       },
       "mapping_reset": {
         "title": "Reset mappings",
         "data": {
-          "confirm": "Confirm reset"
+          "confirm": "Reset assignments"
         },
-        "submit": "Save",
-        "description": "Reset all confirmed mappings? Calendar data is retained."
+        "submit": "Reset",
+        "description": "Reset all saved assignments? Calendar data is retained."
       },
       "empty_list": {
         "title": "No entries available",
@@ -321,9 +328,14 @@
           "warning_repeat": "Repeat warning:",
           "warning_channels": "Notification types:",
           "warning_mobile_targets": "Mobile devices:",
-          "warning_script_targets": "Home Assistant scripts:"
+          "warning_script_targets": "Home Assistant scripts:",
+          "warning_time": "Time:",
+          "warning_weekday": "Weekday:",
+          "warning_monthday": "Day of month:",
+          "warning_inherit": "Use global monitoring settings:"
         },
-        "submit": "Save"
+        "submit": "Save",
+        "description": "All active data sources are monitored individually. A warning is sent at the configured time once the threshold is reached or crossed."
       },
       "warning_target": {
         "title": "Notification target",
@@ -344,15 +356,19 @@
         "data": {
           "name": "Reminder name:",
           "types": "Waste types:",
-          "lead": "Lead time (days):",
+          "lead": "Days before collection:",
           "time": "Time:",
           "enabled": "Enable reminder:",
           "suppress_confirmed": "Suppress after confirmed collection:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
-          "script_targets": "Home Assistant scripts:"
+          "script_targets": "Home Assistant scripts:",
+          "area_ids": "Data source areas:"
         },
-        "submit": "Save"
+        "submit": "Save",
+        "data_description": {
+          "lead": "Use 0 for a reminder on collection day."
+        }
       },
       "reminder_target": {
         "title": "Notification target",
@@ -371,7 +387,7 @@
       "reminder_delete_confirm": {
         "title": "Delete reminder",
         "data": {
-          "confirm": "Confirm deletion"
+          "confirm": "Delete reminder"
         },
         "submit": "Delete",
         "description": "Delete selected reminder?"
@@ -382,8 +398,9 @@
           "history_filter": "View collection history",
           "history_config": "Configure retention",
           "replacement_select": "Set replacement date",
-          "missed_close": "Close missed collection"
-        }
+          "history_delete": "Delete collection history"
+        },
+        "description": "{status}"
       },
       "backup_create": {
         "title": "Create backup",
@@ -391,7 +408,7 @@
           "confirm": "Create backup"
         },
         "submit": "Create backup",
-        "description": "Location: {path}  \n\nLast backup: {date}  \nSize (bytes): {size}  \n\nIncludes configuration, calendar snapshots, history, collection status, reminders and custom images. Replaces the previous manual backup."
+        "description": "Location: {path}  \n\nLatest backup: {latest_date} – {latest_reason}  \nSize (bytes): {latest_size}  \n\nLast manual backup: {date}  \nSize (bytes): {size}  \n\nIncludes configuration, calendar snapshots, history, collection status, reminders and custom images. A new manual backup on the same day replaces that day’s backup."
       },
       "backup_done": {
         "title": "Backup created",
@@ -402,16 +419,16 @@
       "backup_restore": {
         "title": "Restore backup",
         "data": {
-          "confirm": "Confirm restore",
+          "confirm": "Restore backup",
           "backup_kind": "Select backup:"
         },
-        "submit": "Save",
-        "description": "Restore backup from {date}? The current state will be backed up separately first."
+        "submit": "Restore",
+        "description": "Select the backup you want to restore. The current state will first be backed up separately."
       },
       "calendar_delete": {
         "title": "Delete calendar data",
         "data": {
-          "confirm": "Confirm deletion"
+          "confirm": "Delete calendar data"
         },
         "submit": "Delete",
         "description": "Delete imported events? Settings and original files are retained."
@@ -425,7 +442,7 @@
       "history_delete": {
         "title": "Delete collection history",
         "data": {
-          "confirm": "Confirm deletion"
+          "confirm": "Delete collection history"
         },
         "submit": "Delete",
         "description": "Delete past history entries? Current collection status is retained to avoid duplicate notifications."
@@ -454,7 +471,8 @@
           "show_unknown": "Show types without known date:",
           "sort": "Sorting:",
           "order": "Custom order:",
-          "date_format": "Display collection date:"
+          "date_format": "Display collection date:",
+          "sort_direction": "Sort direction:"
         },
         "submit": "Save",
         "description": "Central settings for cards without individual configuration."
@@ -466,36 +484,44 @@
           "show_days": "Show remaining days:",
           "group_month": "Group by month:",
           "days": "Preview period:",
-          "date_format": "Display collection date:"
+          "date_format": "Display collection date:",
+          "show_actions": "Show buttons:"
         },
         "submit": "Save",
         "description": "Central settings for cards without individual configuration."
       },
       "rules_menu": {
-        "title": "Advanced recognition rules",
-        "menu_options": {
-          "rules": "Add rule",
-          "rule_remove": "Remove rule",
-          "mapping_reset": "Reset confirmed mappings"
-        }
+        "title": "Assign waste types",
+        "description": "Match waste types from the calendar to your own waste types.",
+        "data": {
+          "assignment_type": "Waste type:"
+        },
+        "submit": "Next"
       },
       "source_menu": {
         "title": "Calendar and data sources",
         "menu_options": {
           "source_calendar": "Configure local calendar",
           "source_file": "Import local calendar file",
-          "source_url": "Import calendar from URL",
-          "source_active": "Select active data source",
+          "source_url": "Import URL calendar",
+          "source_active": "Select active data sources",
+          "source_preview": "View collection dates",
           "favorites": "Manage favourites",
-          "source_switch": "Automatic source switch"
+          "source_switch": "Automatic source switch",
+          "analysis_revoke": "Revoke URL analysis consent",
+          "auto_update": "Automatic URL calendar update"
         }
       },
       "source_active": {
-        "title": "Select active data source",
-        "description": "Only the selected source is used. File sources use the last approved import.",
+        "title": "Select active data sources",
+        "description": "Select the data sources to use simultaneously. File and URL calendars use the last approved import.",
         "data": {
-          "active_source": "Active source:",
-          "enabled": "Enable automatic source switch:"
+          "active_source": "Active data sources:",
+          "enabled": "Enable automatic source switch:",
+          "channels": "Notification types:",
+          "mobile_targets": "Mobile devices:",
+          "script_targets": "Scripts:",
+          "groups": "Source areas"
         },
         "submit": "Save"
       },
@@ -504,15 +530,19 @@
         "data": {
           "name": "Reminder name:",
           "types": "Waste types:",
-          "lead": "Lead time (days):",
+          "lead": "Days before collection:",
           "time": "Time:",
           "enabled": "Enable reminder:",
           "suppress_confirmed": "Suppress after confirmed collection:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
-          "script_targets": "Home Assistant scripts:"
+          "script_targets": "Home Assistant scripts:",
+          "area_ids": "Data source areas:"
         },
-        "submit": "Add"
+        "submit": "Add",
+        "data_description": {
+          "lead": "Use 0 for a reminder on collection day."
+        }
       },
       "reminder_target_new": {
         "title": "Notification target",
@@ -523,15 +553,16 @@
       },
       "location_file": {
         "title": "Import local calendar file",
-        "description": "Upload a file or enter an existing local file path.",
+        "description": "Upload a file or select an existing local calendar file.",
         "data": {
           "location": "Local file path (optional):",
-          "file": "Upload file:"
+          "file": "Upload file:",
+          "delete_local": "Delete calendar file after successful import"
         },
         "submit": "Next"
       },
       "image_assign": {
-        "title": "Assign bin image",
+        "title": "Assign an image to a waste type",
         "data": {
           "type": "Waste type:"
         },
@@ -549,7 +580,7 @@
         "title": "Delete image",
         "description": "Delete custom image {name}? A backup will be created first.\n\n![Preview]({image})",
         "data": {
-          "confirm": "Confirm deletion"
+          "confirm": "Delete image"
         },
         "submit": "Delete"
       },
@@ -572,9 +603,10 @@
       },
       "history_view": {
         "title": "Collection history",
-        "description": "{count} records · page {page} of {pages}  \n\n{rows}",
+        "description": "{count} {count_label} · page {page} of {pages}  \n\n{rows}",
         "data": {
-          "page": "Select page:"
+          "page": "Select page:",
+          "close_occurrence": "Close missed collection"
         },
         "submit": "Show"
       },
@@ -604,16 +636,19 @@
         "title": "Close collection",
         "description": "The missed collection will be closed without confirming collection.",
         "data": {
-          "confirm": "Confirm closing"
+          "confirm": "Close collection"
         },
         "submit": "Save"
       },
       "dashboard_view": {
-        "title": "Card appearance",
-        "description": "Select card types and size.\n\n![Small, standard, large](/abfuhrinfolokal_static/appearance-en.png)",
+        "title": "Central card settings",
+        "description": "Select card types and size.",
         "data": {
           "card_types": "Apply format to:",
-          "size": "Display size:"
+          "size": "Display size:",
+          "position_small": "Image position – Small",
+          "position_standard": "Image position – Standard",
+          "position_large": "Image position – Large"
         },
         "submit": "Save"
       },
@@ -626,14 +661,19 @@
         "submit": "Next"
       },
       "location_url": {
-        "title": "Import calendar from URL",
+        "title": "Import URL calendar",
         "description": "Select a favourite or enter a calendar address.",
         "data": {
           "favorite": "Favourites:",
           "location": "URL:",
-          "save_favorite": "Save as favourite:"
+          "save_favorite": "Save as favourite:",
+          "calendar_choice": "Available calendars:",
+          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change"
         },
-        "submit": "Next"
+        "submit": "Next",
+        "data_description": {
+          "share_url": "Submission is voluntary. Only the specified calendar URL and the result of automatic year-change recognition are transmitted. No other Home Assistant data, device information or usage data are transmitted. The information is used exclusively to improve automatic year-change recognition. The hosting provider may record the IP address in server logs for technical reasons. AbfuhrInfoLokal does not store or analyse this IP address. Only approve publicly accessible calendar URLs without personal data or credentials."
+        }
       },
       "favorite_import_name": {
         "title": "Add new favourite",
@@ -654,17 +694,27 @@
         "title": "Add new favourite",
         "data": {
           "name": "Name:",
-          "location": "URL:"
+          "location": "URL:",
+          "calendar_choice": "Available calendars:",
+          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change"
         },
-        "submit": "Save"
+        "submit": "Save",
+        "data_description": {
+          "share_url": "Submission is voluntary. Only the specified calendar URL and the result of automatic year-change recognition are transmitted. No other Home Assistant data, device information or usage data are transmitted. The information is used exclusively to improve automatic year-change recognition. The hosting provider may record the IP address in server logs for technical reasons. AbfuhrInfoLokal does not store or analyse this IP address. Only approve publicly accessible calendar URLs without personal data or credentials."
+        }
       },
       "favorite_detail": {
         "title": "Edit favourite",
         "data": {
           "name": "Name:",
-          "location": "URL:"
+          "location": "URL:",
+          "calendar_choice": "Available calendars:",
+          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change"
         },
-        "submit": "Save"
+        "submit": "Save",
+        "data_description": {
+          "share_url": "Submission is voluntary. Only the specified calendar URL and the result of automatic year-change recognition are transmitted. No other Home Assistant data, device information or usage data are transmitted. The information is used exclusively to improve automatic year-change recognition. The hosting provider may record the IP address in server logs for technical reasons. AbfuhrInfoLokal does not store or analyse this IP address. Only approve publicly accessible calendar URLs without personal data or credentials."
+        }
       },
       "favorite_edit": {
         "title": "Edit favourite",
@@ -684,21 +734,26 @@
         "title": "Delete favourites",
         "description": "Imported calendar data remains unchanged.",
         "data": {
-          "confirm": "Confirm deletion"
+          "confirm": "Delete favourites"
         },
         "submit": "Delete"
       },
       "auto_update": {
-        "title": "Automatic calendar update",
-        "description": "Daily favourite checks below the threshold.",
+        "title": "Automatic URL calendar update",
+        "description": "Regularly checks configured URL calendars (including inactive sources and URL favourites) for new collection dates, independently of the warning threshold. A shorter interval can be set for a specified period.",
         "data": {
-          "enabled": "Enable automatic checks:",
-          "time": "Daily check at:",
-          "end_days": "Stop checking by (day of January):",
+          "enabled": "Enable automatic URL calendar updates:",
           "auto_import": "Automatically import new calendars:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
-          "script_targets": "Scripts:"
+          "script_targets": "Scripts:",
+          "notify_found": "Notify when a new calendar is found",
+          "notify_imported": "Notify when new dates are imported",
+          "interval": "Regular check interval:",
+          "seasonal": "Enable more frequent seasonal checks",
+          "season_start": "Start (MM-DD):",
+          "season_end": "End (MM-DD):",
+          "season_interval": "Seasonal interval:"
         },
         "submit": "Save"
       },
@@ -715,7 +770,7 @@
         "title": "Reset waste types",
         "description": "Waste types: {types}\n\nSettings: {fields}\n\nA backup will be created before reset.",
         "data": {
-          "confirm": "Confirm reset"
+          "confirm": "Reset waste types"
         },
         "submit": "Reset"
       },
@@ -731,12 +786,13 @@
       },
       "source_switch": {
         "title": "Automatic source switch",
-        "description": "Switch when the active source has no remaining collections.",
+        "description": "Switches an exhausted active source only to an explicitly authorised replacement within the same area.",
         "data": {
           "enabled": "Enable automatic source switch:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
-          "script_targets": "Scripts:"
+          "script_targets": "Scripts:",
+          "groups": "Source areas"
         },
         "submit": "Save"
       },
@@ -745,23 +801,138 @@
         "data": {
           "show_warning": "Show warning icon:",
           "warning_limit": "Warn below (collections per type):",
-          "show_update": "Show automatic calendar update status:"
+          "show_update": "Show automatic URL calendar update status:"
         },
-        "submit": "Save"
+        "submit": "Save",
+        "description": "Green A: URL updates enabled with a suitable source. Red A: updates disabled. Red X: updates enabled without a suitable URL source. Only shown with the warning icon."
       },
       "full_reset": {
         "title": "Reset AbfuhrInfoLokal completely",
         "description": "Warning! All data and individual settings will be reset. A full backup is created first. External calendars remain unchanged.",
         "data": {
-          "confirm": "I want to reset all data and settings"
+          "confirm": "Type “Reset” to confirm"
         },
         "submit": "Reset completely"
+      },
+      "image_catalog": {
+        "title": "Image catalog",
+        "description": "Browse images by type, colour and name.",
+        "data": {
+          "image": "Image:"
+        },
+        "submit": "OK"
+      },
+      "image_library_upload": {
+        "title": "Upload your own image",
+        "data": {
+          "name": "Image name:",
+          "file": "Image file:"
+        },
+        "submit": "Save",
+        "description": "SVG, PNG, WebP, JPG/JPEG, GIF. Maximum 2 MB (SVG 256 KB). Raster images: 64–2048 pixels per side, recommended 256 × 256 pixels. Animations are preserved."
+      },
+      "rules_group": {
+        "title": "Edit assignments",
+        "description": "{waste_name}: {terms}",
+        "data": {
+          "assignment_entry": "Assignment:",
+          "assignment_action": "Action:"
+        },
+        "submit": "Next"
+      },
+      "rules_unmapped": {
+        "title": "Unassigned waste types",
+        "data": {
+          "calendar_name": "Waste type in calendar:",
+          "type": "Own waste type:"
+        },
+        "submit": "Save"
+      },
+      "assignment_delete": {
+        "title": "Delete assignment",
+        "data": {
+          "confirm": "Delete assignment"
+        },
+        "submit": "Delete",
+        "description": "The selected assignment will be deleted."
+      },
+      "manual_menu": {
+        "title": "Additional collections",
+        "menu_options": {
+          "manual_add": "Add collection",
+          "manual_manage": "Manage additional collections"
+        }
+      },
+      "manual_manage": {
+        "title": "Manage additional collections",
+        "data": {
+          "manual_id": "Collection:",
+          "action": "Action:"
+        }
+      },
+      "manual_delete": {
+        "title": "Delete collection",
+        "data": {
+          "confirm": "Delete collection"
+        },
+        "description": "The selected collection will be deleted."
+      },
+      "manual_detail": {
+        "title": "Additional collection",
+        "data": {
+          "type": "Waste type:",
+          "date": "Collection date:",
+          "cutoff": "Collection time:",
+          "note": "Note (optional):",
+          "reminder_enabled": "Add reminder",
+          "lead": "Days before collection:",
+          "time": "Time:",
+          "reminder_text": "Reminder message (optional):"
+        }
+      },
+      "rules_add": {
+        "title": "Add assignment",
+        "data": {
+          "pattern": "Search term:",
+          "field": "Calendar field:",
+          "type": "Own waste type:",
+          "exact": "Exact match:"
+        },
+        "submit": "Save",
+        "description": "",
+        "data_description": {
+          "exact": "Without exact matching, the search term also matches within a word. * and ? are wildcards."
+        }
+      },
+      "analysis_revoke": {
+        "title": "Revoke URL analysis consent",
+        "description": "All pending submissions will be cancelled. Previously submitted URLs remain stored by the recipient.",
+        "data": {
+          "confirm": "Revoke permissions"
+        },
+        "submit": "Revoke permissions"
+      },
+      "source_preview": {
+        "title": "View collection dates",
+        "description": "Select a data source or favourite and preview period.",
+        "data": {
+          "preview_source": "Data source / favourite:",
+          "preview_period": "Preview period:"
+        }
+      },
+      "warning_area": {
+        "title": "Select data source area",
+        "description": "Choose global settings or a data source area.",
+        "data": {
+          "area": "Data source area:"
+        },
+        "submit": "Next"
       }
     },
     "error": {
       "invalid_color": "Invalid color",
       "invalid_pattern": "Invalid search pattern",
-      "invalid_image": "Invalid image. Use PNG, JPG or WebP up to 5 MB.",
+      "invalid_image": "Invalid image or limit exceeded. Check format, size and dimensions.",
       "required_types": "Select at least one waste type.",
       "source_unavailable": "Data source unavailable.",
       "invalid_replacement": "The replacement must be today or later and the collection must still be open.",
@@ -770,7 +941,8 @@
       "invalid_address": "No valid calendar found.",
       "invalid_favorite_name": "Enter a unique name.",
       "invalid_targets": "Select notification types and appropriate targets.",
-      "no_favorites": "Save a calendar favourite first."
+      "no_favorites": "Save a calendar favourite first.",
+      "invalid_input": "Invalid input. Check the entered values."
     }
   }
 }

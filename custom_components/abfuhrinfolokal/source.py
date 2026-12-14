@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urljoin
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
+from .data_paths import relocate_calendar
 from .engine import parse_ics, unpack, LIMIT, day, event_id, dedup
 from datetime import datetime, date
 import asyncio
@@ -26,7 +27,7 @@ async def load(hass, opts):
   return dedup(events),None
  if kind=='file':
   def read():
-   p=Path(value).expanduser(); p=p if p.is_absolute() else Path(hass.config.path(value))
+   p=Path(relocate_calendar(hass,value)).expanduser(); p=p if p.is_absolute() else Path(hass.config.path(value))
    with p.open('rb') as f: return f.read(LIMIT+1)
   raw=await hass.async_add_executor_job(read)
  elif kind=='url':

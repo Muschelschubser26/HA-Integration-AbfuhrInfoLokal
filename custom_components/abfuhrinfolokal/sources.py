@@ -2,28 +2,127 @@
 from copy import deepcopy
 from .engine import norm, classify, dedup
 KINDS=('calendar','file','url')
-FIELDS=('location','member','snapshot','mappings')
+FIELDS=('location','member','snapshot','mappings','discovery_url')
+
+def source_kind(key,src=None):
+    return (src or {}).get('kind') or key.split('_',1)[0]
+
+
+def active_id(options):
+    return options.get('active_source_id') or options.get('source')
+
+
+def active_ids(options):
+    """Ordered selection. A legacy single-source entry needs no destructive migration."""
+    sources=options.get('sources',{})
+    raw=options.get('active_source_ids')
+    if raw is None:
+        sid=active_id(options)
+        return [sid] if sid and (sid in sources or options.get('location')) else []
+    if not isinstance(raw,list):return []
+    return list(dict.fromkeys(k for k in raw if isinstance(k,str) and k in sources and sources[k].get('location')))
+
+
+def validate_active_ids(options, selected):
+    """No two selected calendars may be alternatives of the same area."""
+    from .source_switch import validate_groups
+    sources=options.get('sources',{})
+    if not isinstance(selected,list) or not selected or not all(isinstance(k,str) and k in sources and sources[k].get('location') for k in selected) or len(set(selected))!=len(selected):raise ValueError('Invalid active sources')
+    for group in validate_groups(options.get('source_switch',{}).get('groups',[]),sources):
+        if len(set(selected).intersection(group['sources']))>1:raise ValueError('Multiple sources in one area')
+    return selected
+
+
+def select_active(options,selected):
+    selected=validate_active_ids(options,selected)
+    target=project(options,selected[0]);target['active_source_ids']=list(selected)
+    for group in target.get('source_switch',{}).get('groups',[]):
+        match=next((k for k in selected if k in group['sources']),None)
+        if match:group['active']=match
+    return target
+
 
 def migrate(options):
     o=deepcopy(options)
     if 'sources' not in o:
         k=o.get('source')
         o['sources']={k:{f:deepcopy(o[f]) for f in FIELDS if f in o}} if k in KINDS and o.get('location') else {}
+    if active_id(o) not in o['sources'] and o.get('location') and o.get('source') in KINDS:
+        k=o['source'];o['sources'].setdefault(k,{f:deepcopy(o[f]) for f in FIELDS if f in o})
+    if 'active_source_ids' in o:
+        ids=active_ids(o)
+        if ids and active_id(o)!=ids[0]:o=project(o,ids[0])
+        o['active_source_ids']=ids
     return o
 
-def project(options,kind):
-    o=deepcopy(options)
-    o.update(location='',member=None,snapshot=[],mappings={})
-    o.update(deepcopy(o.get('sources',{}).get(kind,{})))
-    o['source']=kind
+
+def find_source(options,kind,location,member=None):
+    from .calendar_discovery import same_calendar,same_member
+    for key,src in options.get('sources',{}).items():
+        if source_kind(key,src)!=kind:continue
+        if kind=='url':
+            if same_calendar(src.get('location'),location) and same_member(src.get('member'),member):return key
+        elif src.get('location')==location and src.get('member')==member:return key
+    return None
+
+
+def source_id(options,kind,location,member=None):
+    from hashlib import sha256
+    existing=find_source(options,kind,location,member)
+    if existing:return existing
+    if kind not in options.get('sources',{}):return kind
+    return kind+'_'+sha256((location+'\0'+(member or '')).encode()).hexdigest()[:24]
+
+
+def project(options,key):
+    o=deepcopy(options);src=o.get('sources',{}).get(key,{})
+    o.pop('discovery_url',None);o.update(location='',member=None,snapshot=[],mappings={})
+    o.update({f:deepcopy(src[f]) for f in FIELDS if f in src})
+    o['source']=source_kind(key,src);o['active_source_id']=key
     return o
+
 
 def commit_source(options,kind,active):
-    o=deepcopy(options)
-    o.setdefault('sources',{})[kind]={f:deepcopy(o[f]) for f in FIELDS if f in o}
-    projected=project(o,active or kind)
+    o=deepcopy(options);location=o.get('location','')
+    key=source_id(o,kind,location,o.get('member'))
+    # Auto-update can move a source to a new URL in the same family. Keep its ID.
+    draft=active_id(o);old=o.get('sources',{}).get(draft,{})
+    if old and source_kind(draft,old)==kind and draft==key:key=draft
+    o.setdefault('sources',{})[key]={f:deepcopy(o[f]) for f in FIELDS if f in o}
+    selected=active_ids(o) if 'active_source_ids' in o else []
+    projected=project(o,selected[0] if selected else active if active in o['sources'] else key)
     projected['enabled']=sorted(set(projected.get('enabled',[]))|{k for k in projected.get('mappings',{}).values() if k})
     return projected
+
+
+def calendar_display_name(hass, location):
+    """Resolve the friendly HA name, never change the underlying entity ID."""
+    states=getattr(hass,'states',None)
+    state=states.get(location) if states is not None and hasattr(states,'get') else None
+    if getattr(state,'name',None):return state.name
+    return location
+
+def source_labels(options,lang='de',calendar_name=None):
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    from .calendar_discovery import same_calendar,same_member
+    labels={};names={'calendar':('Lokaler Kalender','Local calendar'),'file':('Kalenderdatei','Calendar file'),'url':('Kalender-URL','Calendar URL')}
+    for key,src in options.get('sources',{}).items():
+        location=src.get('location');kind=source_kind(key,src)
+        if not location or kind not in names:continue
+        label=location if kind=='calendar' else Path(location).name if kind=='file' else urlsplit(location).hostname or 'ICS'
+        if kind=='calendar' and calendar_name:label=calendar_name(location) or label
+        if kind=='url':
+            fav=next((v for v in options.get('url_favorites',{}).values() if same_calendar(v.get('url'),location) and same_member(v.get('member'),src.get('member'))),None)
+            if fav:label=fav['name']
+        if kind=='file' and len(Path(location).stem)==64:label=('Importierter Kalender' if lang=='de' else 'Imported calendar')
+        labels[key]=names[kind][lang=='en']+(': ' if kind=='calendar' else ' – ')+label+((' – '+src['member']) if src.get('member') else '')
+    # Different URLs from the same provider remain distinguishable without exposing query tokens.
+    for label in set(labels.values()):
+        keys=[k for k,v in labels.items() if v==label]
+        if len(keys)>1:
+            for i,key in enumerate(keys,1):labels[key]=f'{label} ({i})'
+    return labels
 
 def future(events,today):
     limit=today.isoformat()
