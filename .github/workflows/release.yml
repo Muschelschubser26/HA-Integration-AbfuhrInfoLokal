@@ -8,6 +8,10 @@ on:
         description: 'For Prod only: exact version tag (explicit release approval)'
         required: true
         type: string
+      extended_tests:
+        description: 'Additional schema regression (only with explicit approval)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,6 +20,8 @@ concurrency:
 jobs:
   quality:
     uses: ./.github/workflows/validate.yml
+    with:
+      extended_tests: ${{ inputs.extended_tests == true }}
   release:
     needs: quality
     runs-on: ubuntu-latest
