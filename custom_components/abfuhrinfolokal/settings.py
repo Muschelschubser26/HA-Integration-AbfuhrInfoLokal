@@ -5,9 +5,9 @@ from uuid import uuid4
 import re
 
 DASHBOARD_DEFAULTS={
- 'minimal':{'show_images':True,'show_date':True,'show_actions':False,'size':'standard','pulse':False,'pulse_when':'today','pulse_speed':'normal','pulse_strength':'soft','pulse_color':'auto'},
- 'compact':{'show_images':True,'show_date':True,'show_actions':False,'highlight':True,'show_unknown':True,'sort':'date','sort_direction':'asc','size':'standard'},
- 'preview':{'show_actions':False,'show_images':True,'show_weekday':True,'show_days':True,'group_month':False,'days':30,'size':'standard'},
+ 'minimal':{'show_images':True,'show_date':True,'show_actions':False,'size':'small','pulse':True,'pulse_when':'today','pulse_speed':'normal','pulse_strength':'strong','pulse_color':'auto'},
+ 'compact':{'show_images':True,'show_date':True,'show_actions':False,'highlight':False,'show_unknown':True,'sort':'date','sort_direction':'asc','size':'small'},
+ 'preview':{'show_actions':False,'show_images':True,'show_weekday':True,'show_days':True,'group_month':True,'days':30,'size':'small'},
 }
 
 PULSE_CHOICES={
@@ -28,7 +28,7 @@ def card_controls(opts):
 
 def status_settings(opts):
     value=opts.get('status_icons',{})
-    return {'show_warning':value.get('show_warning',True),'warning_limit':int(value.get('warning_limit',2)),'show_update':value.get('show_update',True)}
+    return {'show_clock':value.get('show_clock') is True,'show_warning':value.get('show_warning',True),'warning_limit':int(value.get('warning_limit',2)),}
 
 def dashboard_defaults(opts,mode):
     result=dict(DASHBOARD_DEFAULTS[mode]); saved=opts.get('dashboard_defaults',{}).get(mode,{})
@@ -40,13 +40,13 @@ def dashboard_defaults(opts,mode):
         if result['sort'] not in ('date','alpha','remaining','custom'):result['sort']='date'
         if result['sort_direction'] not in ('asc','desc'):result['sort_direction']='asc'
     POSITIONS=('left','after_left','after_middle','after_right');SIZES=('small','standard','large')
-    legacy={'left':'left','right':'after_middle'}.get(saved.get('image_position'),saved.get('image_position','after_left'))
+    legacy={'left':'left','right':'after_middle'}.get(saved.get('image_position'),saved.get('image_position','left'))
     positions=saved.get('image_positions',{})
     result['image_positions']={}
     for k in SIZES:
         position=positions.get(k,legacy)
-        result['image_positions'][k]=position if position in POSITIONS else 'after_left'
-    result['image_position']=result['image_positions'].get(result['size'],'after_left')
+        result['image_positions'][k]=position if position in POSITIONS else 'left'
+    result['image_position']=result['image_positions'].get(result['size'],'left')
     if 'date_format' not in saved:
         if mode=='preview': result['date_format']='both' if result.get('show_weekday',True) else 'date'
         else: result['date_format']='both' if result.get('show_date',False) else 'none'

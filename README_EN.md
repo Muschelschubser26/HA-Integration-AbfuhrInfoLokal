@@ -2,14 +2,14 @@
 
 All integration-managed runtime files reside exclusively in `/config/custom_components/abfuhrinfolokal/data/`. HACS `persistent_directory: data` preserves this folder during normal updates. Earlier managed runtime directories are cleaned up after verified transfer; competing older files are kept separately in the migration archive inside `data/` and are never automatically adopted as current state. Unknown external files remain untouched. HA-managed storage/registry data and external calendar sources are retained. Independently back up the entire HA configuration before updates; during manual updates, do not replace or delete `data/`.
 
-Manual backups use dated filenames (AbfuhrInfoLokal-Backup-YYYYMMDD.json). Backups from different days are retained; restore displays creation date, type and reason. Calendar monitoring evaluates each active source individually. Warnings and reminders can be configured globally or for specific data source areas.
+Manual backups use dated filenames (AbfuhrInfoLokal-Backup-YYYYMMDD.json). Backups from different days are retained; restore displays creation date, type and reason. Calendar monitoring evaluates consolidated dates per collection area. Warnings and reminders can be configured globally or for specific collection areas.
 
 
-Multiple active sources with independent switching areas; synchronised card selection, no red guides, source-specific A badges. 20 default waste types; existing mappings are retained. Imports and revocations require explicit confirmation; automatic settings can be saved only after a change.
+Collection areas are managed in one place. Assigned calendars and additional collections form the central waste collection calendar; cards and status badges use this shared schedule. 20 default waste types; existing mappings are retained. Imports and revocations require explicit confirmation; automatic settings can be saved only after a change.
 
 # AbfuhrInfoLokal
 
-**Version 0.1.3 – Prod**
+**Version 0.1.5**
 
 [Deutsch](https://github.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal/blob/main/README.md)
 
@@ -33,7 +33,13 @@ Setup and management take place entirely through the Home Assistant user interfa
 - Optional automatic calendar checks and updates.
 - Optional automatic data source switching.
 - Confirmation of completed or missed collections.
-- Data backup and restoration.
+- Data management → Backup lets you create, restore and delete backups. You can review and delete several manual daily backups together. Automatic backups are preserved.
+- Under **Calendar and data sources → Manage data sources**, rename a source or confirm deletion of an imported file or URL calendar. Local Home Assistant calendars are protected. The central list is rebuilt from the remaining sources.
+- During import, you can assign a new source to an existing collection area.
+- You can import additional ICS files and URL calendars at any time, even while previous collections are pending. Add dates directly to connected local HA calendars. Assign related sources to one collection area: valid dates are combined across years, and an outdated URL alone does not trigger a warning when coverage is sufficient. Automatic URL checks run throughout the year when enabled.
+- Under **Card settings → Status icons**, Show clock icon is off by default. While details are open, the highlight extends to the edges of the selected entry.
+- Sensors and confirmation sensors without upcoming or pending dates are disabled and reactivated when needed. Manually disabled sensors stay disabled.
+- Resource-conscious updates: on relevant changes, date boundaries and collection times, and at configured reminder or URL check times. Local HA calendars are read individually on changes, with an hourly safety read. On failure, each calendar entity gets at most three retries after 30, 60 and 120 seconds (measured from the end of the previous read). The next read is triggered by the hourly safety check or a relevant calendar change. Cached dates are retained; after the attempts are exhausted, one warning is logged per continuous outage.
 - Local data processing without mandatory cloud services; optional URL analysis disabled by default.
 - German and English language support and light and dark themes.
 
@@ -67,7 +73,12 @@ Select the data sources in the card editor. Use Individual waste type selection 
 
 ![AbfuhrInfoLokal – dashboard cards, status indicators, bin and container colours and shapes (examples)](https://raw.githubusercontent.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal/main/assets/card-overview-en.png)
 
-Automatic URL calendar updates are independent of source switching. With few collections remaining, A shows the update status; a red X indicates no suitable URL source in the same area.
+Coverage for each waste type is calculated across all assigned calendars. With few collections remaining, ! warns and A/X indicates available automatic continuation or its absence. Tap the bin image for current status badges, source names and remaining counts.
+
+
+Calendars in the same area form a central waste collection calendar with chronological dates without duplicates. Additional collections can be assigned to an area. Map event names to waste types across sources. Cards use the combined list; individual sources remain available as explicit filters. Individual waste type entries default to all selected sources.
+
+Data sources can have an optional custom name and can be renamed under **Calendar and data sources → Manage data sources → Rename data sources**. The card selection also determines the status of each waste type.
 
 ## Installation
 
@@ -79,7 +90,7 @@ AbfuhrInfoLokal can be installed via HACS. After installation, set it up in Home
 
 All calendar data and settings are processed and stored locally. Internet access occurs as part of the configured online calendar features. Only after explicit consent, the specified public calendar URL (max. 255 characters) and the year-change recognition result are submitted to AbfuhrInfoLokal over HTTPS. No other Home Assistant, device or usage data are transmitted. The hosting provider may record the IP address for technical reasons. Consent can be revoked under Data sources; previously submitted URLs remain stored by the recipient. Submission failures do not affect calendar imports.
 
-Source areas restrict automatic switching to explicitly assigned calendars. Cards can display several sources or areas. Special waste types and four-wheel containers are recognised separately; existing custom mappings are retained.
+Assigned calendars restrict automatic continuation to approved sources. Exhausted assigned URL calendars are retained for discovering future dates. Cards can display several sources or areas. Special waste types and four-wheel containers are recognised separately; existing custom mappings are retained.
 
 ## Support and contributions
 

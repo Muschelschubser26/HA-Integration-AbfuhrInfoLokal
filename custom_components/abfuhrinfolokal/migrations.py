@@ -15,8 +15,22 @@ def _legacy_to_v1(payload):
     return payload
 
 
+def _options_v1_to_v2(payload):
+    # Retain every existing source, ID, setting and conflicting assignment.
+    # Only unambiguous titles are promoted to the permanent global registry.
+    from .sources import shared_mappings
+    payload['title_mappings']=shared_mappings(payload)
+    return payload
+
+
+def _options_v2_to_v3(payload):
+    icons=payload.get('status_icons')
+    if isinstance(icons,dict):icons.pop('show_update',None)
+    return payload
+
+
 STEPS = {
-    'options': {0: _legacy_to_v1},
+    'options': {0: _legacy_to_v1, 1: _options_v1_to_v2, 2: _options_v2_to_v3},
     'runtime': {0: _legacy_to_v1},
     'backup': {0: _legacy_to_v1},
 }

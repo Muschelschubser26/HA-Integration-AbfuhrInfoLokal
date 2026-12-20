@@ -32,3 +32,19 @@ for lang, labels in config['labels'].items():
     if '--check' not in sys.argv:
         p.write_text(json.dumps(translations,ensure_ascii=False,indent=2)+'\n')
         if lang == 'en': (base/'strings.json').write_text(p.read_text())
+
+# Use the actual localized menu labels for the question-mark help.
+steps=[json.loads((base/'translations'/f'{lang}.json').read_text())['options']['step']
+       for lang in ('de','en')]
+menus={key:{child:[lang[key]['menu_options'][child] for lang in steps]
+            for child in step['menu_options']}
+       for key,step in steps[0].items() if 'menu_options' in step}
+text=module.read_text()
+a=text.index('const helpMenus = ')
+b=text.index('export const HELP_URL',a)
+expected=text[:a]+'const helpMenus = '+json.dumps(menus,ensure_ascii=False,indent=2)+';\n'+text[b:]
+if '--check' in sys.argv:
+    if text!=expected:
+        raise SystemExit('Help labels differ from the current menus')
+else:
+    module.write_text(expected)

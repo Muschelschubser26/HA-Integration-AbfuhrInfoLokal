@@ -120,6 +120,14 @@
     "rules_add": "save",
     "analysis_revoke": "revoke",
     "source_preview": "show",
-    "warning_area": "next"
+    "warning_area": "next",
+    "source_manage": "next",
+    "source_rename": "save",
+    "cards_reset": "reset",
+    "backup_delete": "next",
+    "backup_delete_confirm": "delete",
+    "source_delete": "next",
+    "source_delete_confirm": "delete",
+    "source_delete_empty": "back"
   }
 }

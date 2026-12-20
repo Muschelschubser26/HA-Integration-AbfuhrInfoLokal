@@ -2,14 +2,14 @@
 
 Alle eigenen Laufzeitdateien liegen ausschließlich in `/config/custom_components/abfuhrinfolokal/data/`. HACS `persistent_directory: data` schützt diesen Ordner bei regulären Updates. Frühere eigene Laufzeitverzeichnisse werden nach verifizierter Übernahme bereinigt; konkurrierende ältere Dateien bleiben getrennt im Migrationsarchiv innerhalb von `data/` erhalten und werden nicht automatisch als aktueller Stand übernommen. Unbekannte fremde Dateien bleiben unangetastet. HA-verwaltete Storage-/Registrierungsdaten und externe Kalenderquellen bleiben bestehen. Sichere vor Updates die gesamte HA-Konfiguration unabhängig; bei manueller Aktualisierung darf `data/` nicht ersetzt oder gelöscht werden.
 
-Manuelle Datensicherungen werden mit Tagesdatum (AbfuhrInfoLokal-Backup-YYYYMMDD.json) angelegt. Sicherungen verschiedener Tage bleiben erhalten; Wiederherstellen zeigt Datum, Art und Grund an. Die Kalenderüberwachung betrachtet aktive Quellen einzeln. Warnungen und Erinnerungen können global oder für einzelne Datenquellenbereiche eingerichtet werden.
+Manuelle Datensicherungen werden mit Tagesdatum (AbfuhrInfoLokal-Backup-YYYYMMDD.json) angelegt. Sicherungen verschiedener Tage bleiben erhalten; Wiederherstellen zeigt Datum, Art und Grund an. Die Kalenderüberwachung bewertet die zusammengeführten Termine pro Abfuhrbereich. Warnungen und Erinnerungen können global oder für einzelne Abfuhrbereiche eingerichtet werden.
 
 
-Mehrere aktive Datenquellen mit unabhängigen Wechselbereichen; synchronisierte Kartenauswahl, keine roten Hilfsmarkierungen, quellenbezogene A-Statussymbole. 20 Standardabfallarten, bestehende Zuordnungen bleiben erhalten. Import und Widerruf benötigen eine ausdrückliche Bestätigung; Speichern bei automatischen Einstellungen erst nach Änderung.
+Abfuhrbereiche werden an einer Stelle verwaltet. Zugeordnete Kalender und eigene Abholtermine bilden den zentralen Abfuhrkalender; die Karten und Statussymbole verwenden diese Terminbasis. 20 Standardabfallarten, bestehende Zuordnungen bleiben erhalten. Import und Widerruf benötigen eine ausdrückliche Bestätigung; Speichern bei automatischen Einstellungen erst nach Änderung.
 
 # AbfuhrInfoLokal
 
-**Version 0.1.3 – Prod**
+**Version 0.1.5**
 
 [English](https://github.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal/blob/main/README_EN.md)
 
@@ -33,7 +33,13 @@ Die Einrichtung und Verwaltung erfolgen vollständig über die Benutzeroberfläc
 - Optionale automatische Kalenderprüfung und Aktualisierung.
 - Optionaler automatischer Datenquellenwechsel.
 - Bestätigung erfolgter oder ausgefallener Abholungen.
-- Datensicherung und Wiederherstellung.
+- Datenverwaltung → Datensicherung bietet Erstellen, Wiederherstellen und Löschen. Du kannst mehrere manuelle Tagessicherungen nach Prüfung gemeinsam löschen. Automatische Sicherungen bleiben erhalten.
+- Unter **Kalender und Datenquellen → Datenquellen verwalten** kannst Du Quellen umbenennen und importierte Dateien oder URL-Kalender nach Bestätigung löschen. Lokale Home-Assistant-Kalender sind geschützt. Die zentrale Liste wird aus den verbleibenden Quellen neu aufgebaut.
+- Beim Import kannst Du eine neue Quelle direkt einem vorhandenen Abfuhrbereich zuordnen.
+- Du kannst jederzeit zusätzliche ICS-Dateien und URL-Kalender importieren, auch wenn noch bisherige Abholtermine ausstehen. Ergänze Termine in eingebundenen lokalen HA-Kalendern direkt dort. Ordne zusammengehörige Quellen einem Abfuhrbereich zu: gültige Termine werden jahresübergreifend zusammengeführt; eine nicht aktualisierte URL allein löst keine Warnung bei ausreichender Terminversorgung aus. Die automatische URL-Prüfung arbeitet bei Aktivierung ganzjährig.
+- Unter **Karten – Einstellungen → Statussymbole** ist „Uhrsymbol anzeigen“ standardmäßig aus. Die Markierung reicht bei geöffneten Details bis zum Rand des gewählten Eintrags.
+- Die Integration deaktiviert Sensoren und Bestätigungssensoren ohne anstehende oder offene Termine und aktiviert sie bei Bedarf wieder. Manuelle Deaktivierungen bleiben erhalten.
+- Ressourcenschonende Aktualisierung: bei relevanten Änderungen und Tageswechseln, zur Abfuhrzeit sowie zum eingestellten Erinnerungs- oder URL-Prüftermin. Lokale HA-Kalender werden gezielt bei Änderung gelesen; ein Sicherheitsabruf erfolgt stündlich. Bei einem Fehler werden je Kalenderentität höchstens drei Wiederholungen nach 30, 60 und 120 Sekunden geplant (jeweils nach Ende des vorherigen Abrufs). Danach erst beim stündlichen Sicherheitsabruf oder bei einer relevanten Kalenderänderung erneut lesen. Der letzte Datenstand bleibt erhalten; nach ausgeschöpften Versuchen wird einmal pro zusammenhängendem Ausfall gewarnt.
 - Lokale Datenverarbeitung ohne verpflichtende Cloud-Dienste; freiwillige URL-Analyse standardmäßig deaktiviert.
 - Unterstützung von Deutsch und Englisch sowie hellen und dunklen Designs.
 
@@ -67,7 +73,12 @@ Wähle die Datenquellen im Karteneditor aus. Unter „Individuelle Abfallartenau
 
 ![AbfuhrInfoLokal – Dashboard-Karten, Statussymbole, Behälterfarben und Bauformen (Beispiele)](https://raw.githubusercontent.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal/main/assets/card-overview-de.png)
 
-Die automatische URL-Kalenderaktualisierung ist von der Quellenumschaltung unabhängig. Bei wenigen verbleibenden Abholungen zeigt A den Aktivierungsstatus; ein rotes X meldet eine fehlende geeignete URL-Quelle im selben Bereich.
+Die Terminversorgung wird je Abfallart aus allen zugeordneten Kalendern berechnet. Bei wenigen verbleibenden Abholungen zeigt ! die Warnung und A/X die verfügbare automatische Fortführung bzw. fehlende Möglichkeit. Tippe auf das Tonnenbild für die aktuellen Statussymbole, Quellen und Restterminzahlen.
+
+
+Datenquellen desselben Abfuhrbereichs bilden einen zentralen Abfuhrkalender mit chronologischer Terminliste ohne doppelte Abholungen. Eigene Abholtermine kannst du einem Bereich zuordnen. Ordne Terminnamen quellenübergreifend den Abfallarten zu. Die Karten verwenden die gemeinsame Liste; einzelne Quellen bleiben als bewusste Filter verfügbar. Neue individuelle Abfallarteneinträge berücksichtigen standardmäßig alle ausgewählten Quellen.
+
+Datenquellen können optional einen individuellen Namen erhalten und unter **Kalender und Datenquellen → Datenquellen verwalten → Datenquellen umbenennen** umbenannt werden. Die Kartenauswahl bestimmt auch den Status der jeweiligen Abfallart.
 
 ## Installation
 
@@ -79,7 +90,7 @@ AbfuhrInfoLokal kann über HACS installiert werden. Die anschließende Einrichtu
 
 Alle Kalenderdaten und Einstellungen werden lokal verarbeitet und gespeichert. Internetzugriffe erfolgen im Rahmen der eingerichteten Online-Kalenderfunktionen. Nur nach ausdrücklicher Freigabe werden die angegebene öffentliche Kalender-URL (max. 255 Zeichen) und das Ergebnis der Jahreswechsel-Erkennung per HTTPS an AbfuhrInfoLokal übermittelt. Keine weiteren Home-Assistant-, Geräte- oder Nutzungsdaten werden übermittelt. Der Hosting-Provider kann die IP-Adresse technisch bedingt protokollieren. Die Freigabe kann unter Datenquellen widerrufen werden; bereits übermittelte URLs bleiben beim Empfänger gespeichert. Übermittlungsfehler beeinträchtigen den Kalenderimport nicht.
 
-Datenquellenbereiche begrenzen den automatischen Quellenwechsel auf ausdrücklich zugeordnete Kalender. Die Karten können mehrere Quellen oder Bereiche anzeigen. Besondere Abfallarten und 4-Rad-Container werden separat erkannt; vorhandene individuelle Zuordnungen bleiben erhalten.
+Die Zuordnung der Kalender begrenzt die automatische Fortführung auf ausdrücklich zugelassene Quellen. Erschöpfte zugeordnete URL-Kalender bleiben für die Suche nach Folgeterminen gespeichert. Die Karten können mehrere Quellen oder Bereiche anzeigen. Besondere Abfallarten und 4-Rad-Container werden separat erkannt; vorhandene individuelle Zuordnungen bleiben erhalten.
 
 ## Support und Unterstützung
 

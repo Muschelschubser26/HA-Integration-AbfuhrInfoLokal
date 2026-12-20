@@ -24,7 +24,7 @@ def generate(lang):
     i=lang=='en';tag,stage,rev=metadata();version,_,revision=rev.split('-');release=doc_json(ROOT,'manual_release.json');assert release['revision']==rev;updated=Date.fromisoformat(release['updated']);date=updated.strftime('%d.%m.%Y') if not i else updated.strftime('%d %B %Y').lstrip('0')
     chapters=[(key,en if i else de,intro[i], [pair[i] for pair in steps], note[i],figure,target) for key,de,en,intro,steps,note,figure,target in CHAPTERS]
     # Cover, introduction, then two TOC pages; other sections start at page 5.
-    others=chapters[1:];toc_pages=math.ceil(len(chapters)/22);first=3+toc_pages
+    others=chapters[1:];toc_rows=26;toc_pages=math.ceil(len(chapters)/toc_rows);first=3+toc_pages
     pages={'intro':2,**{x[0]:first+n for n,x in enumerate(others)}}
     c=canvas.Canvas(str(ROOT/NAMES[lang]),pagesize=(W,H),invariant=1,pageCompression=1)
     c.setTitle(('AbfuhrInfoLokal User Manual' if i else 'AbfuhrInfoLokal Bedienungsanleitung')+' | '+rev);c.setAuthor('AbfuhrInfoLokal');c.setSubject(rev+' | '+lang.upper())
@@ -71,7 +71,7 @@ def generate(lang):
     entries=[chapters[0]]+others
     for n in range(toc_pages):
         key='toc' if n==0 else f'toc{n+1}';y=header(3+n,key,('Table of contents' if i else 'Inhaltsverzeichnis')+(f' ({n+1}/{toc_pages})' if toc_pages>1 else ''))
-        for anchor,title,*_ in entries[n*22:(n+1)*22]:
+        for anchor,title,*_ in entries[n*toc_rows:(n+1)*toc_rows]:
             c.setFillColor(NAVY);c.setFont('Helvetica',11);c.drawString(M,y,title);c.setFillColor(TEAL);c.drawRightString(W-M,y,str(pages[anchor]));c.linkRect('',anchor,(M,y-5,W-M,y+13),relative=0,thickness=0);y-=25
         c.showPage()
     for j,ch in enumerate(others,first):normal(j,ch)

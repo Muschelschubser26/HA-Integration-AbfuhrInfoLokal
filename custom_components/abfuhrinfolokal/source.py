@@ -10,21 +10,67 @@ from datetime import datetime, date
 import asyncio
 from aiohttp import ClientResponseError, ClientError
 
+from collections.abc import Mapping
+
+CALENDAR_TIMEOUT = 15
+
+class CalendarReadError(ValueError):
+    """Only fixed diagnostic codes may be logged."""
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__('Calendar unavailable' if reason in ('missing','unknown','unavailable')
+                         else 'Invalid calendar response')
+
+
+async def _calendar_events(hass, value, start, end, now, zone):
+    state = hass.states.get(value)
+    if state is None:
+        raise CalendarReadError('missing')
+    if state.state in ('unavailable', 'unknown'):
+        raise CalendarReadError(state.state)
+    args = {'entity_id': value,
+            'start_date_time': datetime.combine(start, datetime.min.time(), tzinfo=now.tzinfo).isoformat(),
+            'end_date_time': datetime.combine(end, datetime.min.time(), tzinfo=now.tzinfo).isoformat()}
+    async with asyncio.timeout(CALENDAR_TIMEOUT):
+        result = await hass.services.async_call('calendar', 'get_events', args,
+                                                blocking=True, return_response=True)
+    payload = result.get(value) if isinstance(result, Mapping) else None
+    rows = payload.get('events') if isinstance(payload, Mapping) else None
+    if not isinstance(rows, (list, tuple)):
+        raise CalendarReadError('invalid_response')
+    events = []
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise CalendarReadError('invalid_event')
+        title = row.get('summary')
+        if title is None or isinstance(title, str) and not title.strip():
+            continue
+        if not isinstance(title, str):
+            raise CalendarReadError('invalid_title')
+        raw = row.get('start')
+        try:
+            if isinstance(raw, date):
+                stamp = raw
+            elif isinstance(raw, str):
+                stamp = date.fromisoformat(raw) if len(raw)==10 else datetime.fromisoformat(raw)
+            else:
+                raise CalendarReadError('invalid_date')
+            if isinstance(stamp, datetime) and stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=now.tzinfo)
+            d = day(stamp, zone).isoformat()
+        except (ValueError, OverflowError) as exc:
+            raise CalendarReadError('invalid_date') from exc
+        events.append(dict(id=event_id(value,d,title),date=d,title=title,
+                           description=row.get('description') if isinstance(row.get('description'),str) else '',
+                           location=row.get('location') if isinstance(row.get('location'),str) else '',categories=''))
+    # A successful empty list is authoritative. Never commit a partial response.
+    return dedup(events), None
+
 async def load(hass, opts):
  now=dt_util.now(); zone=hass.config.time_zone; start=now.date()-timedelta(days=730); end=now.date()+timedelta(days=730)
  kind=opts['source']; value=opts['location']
  if kind=='calendar':
-  state=hass.states.get(value)
-  if state is None or state.state in ('unavailable','unknown'): raise ValueError('Calendar unavailable')
-  result=await hass.services.async_call('calendar','get_events',{'entity_id':value,'start_date_time':datetime.combine(start,datetime.min.time(),tzinfo=now.tzinfo).isoformat(),'end_date_time':datetime.combine(end,datetime.min.time(),tzinfo=now.tzinfo).isoformat()},blocking=True,return_response=True)
-  events=[]
-  for e in result[value]['events']:
-   raw=e['start']; stamp=datetime.fromisoformat(raw.replace('Z','+00:00')) if 'T' in raw else date.fromisoformat(raw)
-   if isinstance(stamp,datetime) and stamp.tzinfo is None: stamp=stamp.replace(tzinfo=now.tzinfo)
-   d=day(stamp,zone).isoformat(); title=e.get('summary','')
-   if not title: continue
-   events.append(dict(id=event_id(value,d,title),date=d,title=title,description=e.get('description') or '',location=e.get('location') or '',categories=''))
-  return dedup(events),None
+  return await _calendar_events(hass,value,start,end,now,zone)
  if kind=='file':
   def read():
    p=Path(relocate_calendar(hass,value)).expanduser(); p=p if p.is_absolute() else Path(hass.config.path(value))
@@ -83,6 +129,7 @@ def error_detail(exc,lang='en'):
     'Too many HTTP redirects':'Zu viele HTTP-Weiterleitungen',
     'File exceeds size limit':'Datei überschreitet die zulässige Größe',
     'Calendar unavailable':'Lokaler Kalender nicht verfügbar',
+    'Invalid calendar response':'Ungültige Antwort des lokalen Kalenders',
     'ZIP member not found':'Ausgewählte Kalenderdatei fehlt im Kalenderarchiv',
     'No ICS file':'Kalenderarchiv enthält keinen Kalender',
     'Invalid VCALENDAR':'Antwort enthält keinen gültigen Kalender',

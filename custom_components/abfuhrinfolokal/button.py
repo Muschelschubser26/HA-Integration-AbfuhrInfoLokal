@@ -19,7 +19,9 @@ class ScopedPickupButton(PickupButton):
         self._attr_suggested_object_id=f'abfuhrinfolokal_scope_{sid}_{k}_{suffix}'
         self._attr_name+=' – '+rt.source_models.get(sid,{}).get('label',sid)
     @property
-    def available(self):return self.sid in active_ids(self.rt.options) and self.rt.source_models.get(self.sid,{}).get('available',False)
+    def available(self):
+        group=self.rt.source_models.get(self.sid,{})
+        return self.sid in active_ids(self.rt.options) and self.rt.source_models.get(group.get('area_id'),group).get('available',False)
     @property
     def extra_state_attributes(self):return {'abfuhr_type':self.k,'abfuhr_action':self.suffix,'abfuhr_source_id':self.sid}
     async def async_press(self):
@@ -48,7 +50,7 @@ async def async_setup_entry(hass,entry,async_add_entities):
     def update_scoped():
         ids=active_ids(rt.options)
         if len(ids)<2:return
-        new={(sid,r['type']) for sid in ids for r in rt.source_models.get(sid,{}).get('rows',[]) if not r.get('unmapped')}-scoped
+        new={(sid,r['type']) for sid in ids for g in [rt.source_models.get(sid,{})] for r in rt.source_models.get(g.get('area_id'),g).get('rows',[]) if not r.get('unmapped')}-scoped
         if not new:return
         scoped.update(new)
         async_add_entities([ScopedPickupButton(rt,k,status,label,suffix,sid) for sid,k in sorted(new) for status,label,suffix in [('confirmed','confirm','abholung_bestaetigen'),('missed','missed','abholung_ausgefallen'),('undo','undo','status_zuruecksetzen')]])

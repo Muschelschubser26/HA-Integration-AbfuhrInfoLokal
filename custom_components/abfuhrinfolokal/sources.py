@@ -74,10 +74,23 @@ def source_id(options,kind,location,member=None):
     return kind+'_'+sha256((location+'\0'+(member or '')).encode()).hexdigest()[:24]
 
 
+def shared_mappings(options):
+    """Derived global exact-title registry; no destructive migration of old records.
+
+    Conflicting legacy assignments are left on their original source until the
+    user resolves them. A new source never inherits an ambiguous assignment.
+    """
+    values={}
+    for mapping in [options.get('mappings',{}),*(s.get('mappings',{}) for s in options.get('sources',{}).values())]:
+        for title,kind in mapping.items():values.setdefault(title,set()).add(kind)
+    return {**{title:next(iter(kinds)) for title,kinds in values.items() if len(kinds)==1},**options.get('title_mappings',{})}
+
+
 def project(options,key):
     o=deepcopy(options);src=o.get('sources',{}).get(key,{})
     o.pop('discovery_url',None);o.update(location='',member=None,snapshot=[],mappings={})
     o.update({f:deepcopy(src[f]) for f in FIELDS if f in src})
+    if key in o.get('sources',{}):o['mappings']={**o['mappings'],**shared_mappings(options)}
     o['source']=source_kind(key,src);o['active_source_id']=key
     return o
 
@@ -89,9 +102,10 @@ def commit_source(options,kind,active):
     draft=active_id(o);old=o.get('sources',{}).get(draft,{})
     if old and source_kind(draft,old)==kind and draft==key:key=draft
     o.setdefault('sources',{})[key]={f:deepcopy(o[f]) for f in FIELDS if f in o}
+    if 'title_mappings' in o:o['title_mappings']=shared_mappings(o)
     selected=active_ids(o) if 'active_source_ids' in o else []
     projected=project(o,selected[0] if selected else active if active in o['sources'] else key)
-    projected['enabled']=sorted(set(projected.get('enabled',[]))|{k for k in projected.get('mappings',{}).values() if k})
+    projected['enabled']=sorted(set(projected.get('enabled',[]))|{k for k in projected['sources'].get(active_id(projected),{}).get('mappings',{}).values() if k})
     return projected
 
 
@@ -116,7 +130,8 @@ def source_labels(options,lang='de',calendar_name=None):
             fav=next((v for v in options.get('url_favorites',{}).values() if same_calendar(v.get('url'),location) and same_member(v.get('member'),src.get('member'))),None)
             if fav:label=fav['name']
         if kind=='file' and len(Path(location).stem)==64:label=('Importierter Kalender' if lang=='de' else 'Imported calendar')
-        labels[key]=names[kind][lang=='en']+(': ' if kind=='calendar' else ' – ')+label+((' – '+src['member']) if src.get('member') else '')
+        custom=options.get('source_display_names',{}).get(key,'')
+        labels[key]=names[kind][lang=='en']+(': ' if kind=='calendar' or custom else ' – ')+(custom or label)+((' – '+src['member']) if src.get('member') and not custom else '')
     # Different URLs from the same provider remain distinguishable without exposing query tokens.
     for label in set(labels.values()):
         keys=[k for k,v in labels.items() if v==label]

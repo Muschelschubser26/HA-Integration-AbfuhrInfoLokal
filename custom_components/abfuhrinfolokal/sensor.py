@@ -1,5 +1,5 @@
 from homeassistant.components.sensor import SensorEntity
-from .entity import Base,dynamic
+from .entity import Base,collection_sensors
 from .engine import remaining_counts
 from .const import REVISION
 from .i18n import language
@@ -34,4 +34,4 @@ class DaySensor(Base,SensorEntity):
     @property
     def extra_state_attributes(self):return voice_attributes(self.rt.data['upcoming'],language(self.rt.hass),self.offset)
 async def async_setup_entry(hass,entry,async_add_entities):
-    rt=entry.runtime_data; async_add_entities([Overview(rt),DaySensor(rt,0),DaySensor(rt,1)]); dynamic(rt,async_add_entities,lambda k:[TypeSensor(rt,k)])
+    rt=entry.runtime_data; async_add_entities([Overview(rt),DaySensor(rt,0),DaySensor(rt,1)]); collection_sensors(rt,async_add_entities,TypeSensor,"sensor")

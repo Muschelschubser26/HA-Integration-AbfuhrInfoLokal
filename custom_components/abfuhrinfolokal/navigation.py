@@ -8,7 +8,7 @@ import voluptuous as vol
 
 COMMAND = 'ail_navigation'
 BACK = 'ail_back'
-DRAFT_FIELDS = ('opts', 'events', 'members', 'selected', 'pending_image', 'selected_rule', 'pending_warning', 'selected_warning_area', 'pending_reminder', 'selected_reminder','previous_active','ignored_past','pending_calendar','pending_download','preview_day','selected_image_delete','history_filter','selected_missed','checked_url','valid_members','favorite_import','favorite_name','favorite_key','favorite_delete_keys','pending_reset','discovered','address_details','assignment_type','assignment_entry','type_image_draft','manual_selected','manual_draft','analysis_draft','local_receipt','local_folder','analysis_token')
+DRAFT_FIELDS = ('delete_source_key','delete_entry_snapshot','pending_deletion','shown_backups','opts', 'events', 'members', 'selected', 'pending_image', 'selected_rule', 'pending_warning', 'selected_warning_area', 'pending_reminder', 'selected_reminder','previous_active','ignored_past','pending_calendar','pending_download','preview_day','selected_image_delete','history_filter','selected_missed','checked_url','valid_members','favorite_import','favorite_name','favorite_key','favorite_delete_keys','pending_reset','discovered','address_details','assignment_type','assignment_entry','type_image_draft','manual_selected','manual_draft','analysis_draft','local_receipt','local_folder','analysis_token','pending_source_name','selected_source_name_id')
 SCHEMA_FIELDS = ('_type_schema', '_rule_schema', '_reminder_schema','_auto_schema')
 
 
@@ -151,6 +151,14 @@ def _wrap(method):
         if result.get('type') not in ('menu', 'form'):
             frames.clear(); self._ail_redo.clear()
             return result
+        # A completed backup has no editable draft. Back returns to its menu.
+        if result.get('step_id')=='backup_done' and frames and frames[-1]['step']['step_id']=='backup_create':
+            frames.pop()
+        if result.get('step_id')=='backup_delete' and result.get('errors'):
+            for previous in frames:
+                if previous['step']['step_id']=='backup_delete':
+                    previous['draft']={}
+            self._ail_redo.clear()
         # Consecutive mapping batches share a step id but not their title fields.
         key = (result['step_id'], _fields(result) if result['step_id'] == 'mapping' else ())
         frame = {'step': result, 'state': _snapshot(self), 'key': key, 'draft': {}, 'via': method.__name__}

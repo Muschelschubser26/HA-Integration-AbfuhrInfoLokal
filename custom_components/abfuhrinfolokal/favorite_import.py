@@ -8,7 +8,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .data_paths import data_path
 from .engine import classify, norm
-from .sources import active_id, commit_source, find_source, future, importable, migrate
+from .sources import active_id, commit_source, find_source, future, importable, migrate, shared_mappings
 from .source import load
 from .local_storage import Backup
 
@@ -22,14 +22,15 @@ async def import_favorite(runtime, key):
         current=migrate(opts)
         if find_source(current,'url',url,member):return 'already_imported'
         draft=deepcopy(current);draft.pop('discovery_url',None)
-        draft.update(source='url',location=url,member=member,mappings={},snapshot=[])
+        draft.update(source='url',location=url,member=member,mappings=shared_mappings(current),snapshot=[])
         if favorite.get('discovery_url'):draft['discovery_url']=favorite['discovery_url']
         try:events,members=await load(h,draft)
         except Exception:return 'unavailable'
         if members:return 'mapping_required'
         today=dt_util.now().date();fresh=future(events,today)
         for event in fresh:
-            types=classify(event,{},draft.get('rules',[]));title=norm(event['title'])
+            types=classify(event,draft['mappings'],draft.get('rules',[]));title=norm(event['title'])
+            if title in draft['mappings'] and draft['mappings'][title] is None:continue
             if len(types)!=1 or title in draft['mappings'] and draft['mappings'][title]!=types[0]:return 'mapping_required'
             draft['mappings'][title]=types[0]
         draft['snapshot']=importable(fresh,draft)
@@ -37,7 +38,7 @@ async def import_favorite(runtime, key):
         # Backup before commit; a concurrently changed entry is never overwritten.
         backup=Backup(data_path(h,'backups',entry.entry_id,'before_import.json'),data_path(h,'images'),data_path(h,'calendars'))
         try:
-            await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),**{k:deepcopy(getattr(runtime,k,{})) for k in ('history','sent','warnings','auto_check','source_states','manual_history','manual_sent','calendar_cache')},'date':dt_util.now().isoformat()})
+            await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),**{k:deepcopy(getattr(runtime,k,{})) for k in ('history','sent','warnings','auto_check','source_states','manual_history','manual_sent','calendar_cache')},'history_observed':deepcopy(getattr(runtime,'_extra_state',{}).get('history_observed',{})),'date':dt_util.now().isoformat()})
             if runtime.closed or (dict(entry.data)|dict(entry.options))!=opts:return 'conflict'
             h.config_entries.async_update_entry(entry,options=updated)
         except Exception:return 'unavailable'

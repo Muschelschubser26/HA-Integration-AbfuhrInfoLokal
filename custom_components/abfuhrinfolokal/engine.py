@@ -84,6 +84,7 @@ def match(pattern, value, exact=False):
 
 def classify(event, mappings, rules):
  if event.get('manual_type'):return [event['manual_type']]
+ if '_ail_resolved_types' in event:return event['_ail_resolved_types']
  title=event['title']; key=norm(title)
  if key in mappings: return [mappings[key]] if mappings[key] else []
  custom=set()
@@ -218,7 +219,7 @@ def model(events, now, options, history, lang='de', allow_assume=True):
   choices=classify(e,mappings,rules)
   unmapped=len(choices)!=1
   if unmapped:
-   if norm(e['title']) in mappings and not choices:continue
+   if (norm(e['title']) in mappings or e.get('_ail_ignored')) and not choices:continue
    unknown.add(e['title']);k='unmapped_'+hashlib.sha256(norm(e['title']).encode()).hexdigest()[:20]
   else:k=choices[0]
   d=date.fromisoformat(e['date']); eid=f'{k}:{d.isoformat()}'
@@ -233,7 +234,7 @@ def model(events, now, options, history, lang='de', allow_assume=True):
   if status in ('confirmed','assumed','closed') or (d<today and status not in ('missed','pending_override')): continue
   name,color=(custom.get(k,{}).get('name') or (e['title'] if unmapped or k in LEGACY_TYPES else CATALOG[k][0 if de else 1] if k in CATALOG else k), custom.get(k,{}).get('color') or (CATALOG[k][2] if k in CATALOG else '#78909c'))
   days=(d-today).days; txt=('Überfällig' if de else 'Overdue') if days<0 else (('Heute' if de else 'Today') if days==0 else ('Morgen' if de else 'Tomorrow') if days==1 else (f'In {days} Tagen' if de else f'In {days} days'))
-  grouped[k].append(dict(type=k,name=name,original_title=e['title'],color=color,date=d.isoformat(),days=days,text=txt,id=eid,status=status or 'pending',cutoff=event_cutoff,manual_id=e.get('manual_id'),note=e.get('description','') if e.get('manual_id') else '',mode=mode,can_confirm=(not unmapped and d==today and mode!='time' and (mode=='confirmation' or not due)),image=custom.get(k,{}).get('image') or ('/abfuhrinfolokal_static/unmapped.svg' if unmapped else f'/abfuhrinfolokal_static/{SPECIAL_TYPES[k][3]}.svg' if k in SPECIAL_TYPES else ''),unmapped=unmapped,**({'original_date':eid.split(':',1)[1]} if h.get('replacement_date') else {})))
+  grouped[k].append(dict(type=k,name=name,original_title=e['title'],color=color,date=d.isoformat(),days=days,text=txt,id=eid,status=status or 'pending',cutoff=event_cutoff,manual_id=e.get('manual_id'),note=e.get('description','') if e.get('manual_id') else '',mode=mode,can_confirm=(not unmapped and d==today and mode!='time' and (mode=='confirmation' or not due)),image=custom.get(k,{}).get('image') or ('/abfuhrinfolokal_static/unmapped.svg' if unmapped else f'/abfuhrinfolokal_static/{SPECIAL_TYPES[k][3]}.svg' if k in SPECIAL_TYPES else ''),unmapped=unmapped,**({'source_id':e['_ail_source_id'],'source_ids':e.get('_ail_source_ids',[e['_ail_source_id']])} if '_ail_source_id' in e else {}),**({'original_date':eid.split(':',1)[1]} if h.get('replacement_date') else {})))
  known=set(grouped)|set(options.get('enabled',[]))|{x for x in mappings.values() if x}|{k for e in events if not e.get('manual_id') for k in classify(e,mappings,rules) if len(classify(e,mappings,rules))==1}
  upcoming=[]; rows=[]
  for k in sorted(known):
