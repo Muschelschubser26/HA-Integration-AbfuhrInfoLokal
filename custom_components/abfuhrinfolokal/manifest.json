@@ -1,6 +1,9 @@
 {
   "domain": "abfuhrinfolokal",
   "name": "AbfuhrInfoLokal",
+  "after_dependencies": [
+    "lovelace"
+  ],
   "categories": [
     "local_services"
   ],
