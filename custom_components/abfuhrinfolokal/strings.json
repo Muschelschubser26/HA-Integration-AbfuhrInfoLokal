@@ -55,30 +55,33 @@
       },
       "location_file": {
         "title": "Import local calendar file",
-        "description": "Upload a file or select an existing local calendar file.",
+        "description": "Upload a file or select an existing local calendar file.\n\nYou can import additional calendar files at any time, even if collection dates from earlier imports are still pending. Existing dates are retained and new dates are added, including across calendar years. If needed, assign the new source to the same collection area to view their dates together.",
         "data": {
           "location": "Local file path (optional):",
-          "file": "Upload file:"
+          "file": "Upload file:",
+          "source_display_name": "Custom name (optional)"
         },
         "submit": "Next"
       },
       "location_calendar": {
         "title": "Configure local calendar",
-        "description": "Select the local Home Assistant calendar containing the collection dates.",
+        "description": "Select the local Home Assistant calendar containing the collection dates.\n\nYou can add more collection dates to your connected local calendar at any time, including dates for future years. AbfuhrInfoLokal processes them automatically. No manual year-end change is necessary.",
         "data": {
-          "location": "Calendar:"
+          "location": "Calendar:",
+          "source_display_name": "Custom name (optional)"
         },
         "submit": "Next"
       },
       "location_url": {
         "title": "Import URL calendar",
-        "description": "Select a favourite or enter a calendar address.",
+        "description": "Select a favourite or enter a calendar address.\n\nYou can import additional URL calendars at any time, even if collection dates from earlier imports are still pending. Existing dates are retained and new dates are added, including across calendar years. If needed, assign the new source to the same collection area to view their dates together.",
         "data": {
           "favorite": "Favourites:",
           "location": "URL:",
           "save_favorite": "Save as favourite:",
           "calendar_choice": "Available calendars:",
-          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change"
+          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change",
+          "source_display_name": "Custom name (optional)"
         },
         "submit": "Next",
         "data_description": {
@@ -164,7 +167,8 @@
         "description": "Collections from today: {count} (New: {new})  \n{first} - {last}\n\nWaste types:\n\n{types}\n\nExisting: {existing}  \nChanged: {changed}\n\nPast dates ignored: {past}\n\nWith the option enabled, existing events are retained. Otherwise matching future events are updated; historical events are preserved.",
         "data": {
           "confirm": "Import collections",
-          "ignore_existing": "Ignore existing collections:"
+          "ignore_existing": "Ignore existing collections:",
+          "import_area": "Assign to a collection area (optional)"
         },
         "submit": "Import"
       },
@@ -226,11 +230,11 @@
       "history": {
         "title": "Data management",
         "menu_options": {
+          "backups": "Backup",
           "history_settings": "Collection history",
-          "backup_create": "Create backup",
-          "backup_restore": "Restore backup",
           "types_reset": "Reset waste types",
-          "full_reset": "Reset AbfuhrInfoLokal completely"
+          "full_reset": "Reset AbfuhrInfoLokal completely",
+          "cards_reset": "Reset card settings"
         },
         "description": "{status}"
       },
@@ -268,10 +272,10 @@
         "title": "Cards – settings",
         "menu_options": {
           "dashboard_view": "Central card settings",
+          "status_icons": "Status icons",
           "dashboard_minimal": "Minimal view",
           "dashboard_compact": "Compact overview",
-          "dashboard_preview": "Collection preview",
-          "status_icons": "Status icons"
+          "dashboard_preview": "Collection preview"
         }
       },
       "image_upload": {
@@ -332,10 +336,10 @@
           "warning_time": "Time:",
           "warning_weekday": "Weekday:",
           "warning_monthday": "Day of month:",
-          "warning_inherit": "Use global monitoring settings:"
+          "warning_inherit": "Use central monitoring settings"
         },
         "submit": "Save",
-        "description": "All active data sources are monitored individually. A warning is sent at the configured time once the threshold is reached or crossed."
+        "description": "{monitoring_scope} A warning is sent at the configured time once the threshold is reached or crossed."
       },
       "warning_target": {
         "title": "Notification target",
@@ -363,7 +367,7 @@
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
           "script_targets": "Home Assistant scripts:",
-          "area_ids": "Data source areas:"
+          "area_ids": "Collection areas:"
         },
         "submit": "Save",
         "data_description": {
@@ -492,7 +496,7 @@
       },
       "rules_menu": {
         "title": "Assign waste types",
-        "description": "Match waste types from the calendar to your own waste types.",
+        "description": "Map calendar event names to waste types, regardless of the data source.",
         "data": {
           "assignment_type": "Waste type:"
         },
@@ -504,24 +508,24 @@
           "source_calendar": "Configure local calendar",
           "source_file": "Import local calendar file",
           "source_url": "Import URL calendar",
-          "source_active": "Select active data sources",
+          "source_active": "Manage collection areas",
           "source_preview": "View collection dates",
           "favorites": "Manage favourites",
-          "source_switch": "Automatic source switch",
           "analysis_revoke": "Revoke URL analysis consent",
-          "auto_update": "Automatic URL calendar update"
+          "auto_update": "Automatic URL calendar update",
+          "data_sources": "Manage data sources"
         }
       },
       "source_active": {
-        "title": "Select active data sources",
-        "description": "Select the data sources to use simultaneously. File and URL calendars use the last approved import.",
+        "title": "Manage collection areas",
+        "description": "Combine related sources into a central waste collection calendar. Each area remains independent.",
         "data": {
           "active_source": "Active data sources:",
           "enabled": "Enable automatic source switch:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
           "script_targets": "Scripts:",
-          "groups": "Source areas"
+          "groups": "Collection areas"
         },
         "submit": "Save"
       },
@@ -537,7 +541,7 @@
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
           "script_targets": "Home Assistant scripts:",
-          "area_ids": "Data source areas:"
+          "area_ids": "Collection areas:"
         },
         "submit": "Add",
         "data_description": {
@@ -553,11 +557,12 @@
       },
       "location_file": {
         "title": "Import local calendar file",
-        "description": "Upload a file or select an existing local calendar file.",
+        "description": "Upload a file or select an existing local calendar file.\n\nYou can import additional calendar files at any time, even if collection dates from earlier imports are still pending. Existing dates are retained and new dates are added, including across calendar years. If needed, assign the new source to the same collection area to view their dates together.",
         "data": {
           "location": "Local file path (optional):",
           "file": "Upload file:",
-          "delete_local": "Delete calendar file after successful import"
+          "delete_local": "Delete calendar file after successful import",
+          "source_display_name": "Custom name (optional)"
         },
         "submit": "Next"
       },
@@ -654,21 +659,23 @@
       },
       "location_calendar": {
         "title": "Configure local calendar",
-        "description": "Select the local Home Assistant calendar containing the collection dates.",
+        "description": "Select the local Home Assistant calendar containing the collection dates.\n\nYou can add more collection dates to your connected local calendar at any time, including dates for future years. AbfuhrInfoLokal processes them automatically. No manual year-end change is necessary.",
         "data": {
-          "location": "Calendar:"
+          "location": "Calendar:",
+          "source_display_name": "Custom name (optional)"
         },
         "submit": "Next"
       },
       "location_url": {
         "title": "Import URL calendar",
-        "description": "Select a favourite or enter a calendar address.",
+        "description": "Select a favourite or enter a calendar address.\n\nYou can import additional URL calendars at any time, even if collection dates from earlier imports are still pending. Existing dates are retained and new dates are added, including across calendar years. If needed, assign the new source to the same collection area to view their dates together.",
         "data": {
           "favorite": "Favourites:",
           "location": "URL:",
           "save_favorite": "Save as favourite:",
           "calendar_choice": "Available calendars:",
-          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change"
+          "share_url": "Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change",
+          "source_display_name": "Custom name (optional)"
         },
         "submit": "Next",
         "data_description": {
@@ -740,9 +747,9 @@
       },
       "auto_update": {
         "title": "Automatic URL calendar update",
-        "description": "Regularly checks configured URL calendars (including inactive sources and URL favourites) for new collection dates, independently of the warning threshold. A shorter interval can be set for a specified period.",
+        "description": "Set defaults, intervals and automatic import for URL calendars. Collection areas can explicitly override activation.\n\nNew calendars and collection dates can be detected throughout the year and imported when automatic import is enabled and they can be reliably identified and mapped. Pending collection dates are retained. More frequent checks around the year change only help detect newly provided calendars sooner.",
         "data": {
-          "enabled": "Enable automatic URL calendar updates:",
+          "enabled": "Default automatic URL updates:",
           "auto_import": "Automatically import new calendars:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
@@ -785,26 +792,26 @@
         "submit": "Back"
       },
       "source_switch": {
-        "title": "Automatic source switch",
-        "description": "Switches an exhausted active source only to an explicitly authorised replacement within the same area.",
+        "title": "Manage collection areas",
+        "description": "Combine related sources into a central waste collection calendar. Each area remains independent.",
         "data": {
           "enabled": "Enable automatic source switch:",
           "channels": "Notification types:",
           "mobile_targets": "Mobile devices:",
           "script_targets": "Scripts:",
-          "groups": "Source areas"
+          "groups": "Collection areas"
         },
         "submit": "Save"
       },
       "status_icons": {
         "title": "Status icons",
         "data": {
-          "show_warning": "Show warning icon:",
+          "show_warning": "Show warning and status symbols",
           "warning_limit": "Warn below (collections per type):",
-          "show_update": "Show automatic URL calendar update status:"
+          "show_clock": "Show clock icon"
         },
         "submit": "Save",
-        "description": "Green A: URL updates enabled with a suitable source. Red A: updates disabled. Red X: updates enabled without a suitable URL source. Only shown with the warning icon."
+        "description": "Status symbols show remaining collections and automatic continuation."
       },
       "full_reset": {
         "title": "Reset AbfuhrInfoLokal completely",
@@ -887,7 +894,9 @@
           "reminder_enabled": "Add reminder",
           "lead": "Days before collection:",
           "time": "Time:",
-          "reminder_text": "Reminder message (optional):"
+          "reminder_text": "Reminder message (optional):",
+          "assign_area": "Assign to a collection area",
+          "area_id": "Collection area"
         }
       },
       "rules_add": {
@@ -914,19 +923,96 @@
       },
       "source_preview": {
         "title": "View collection dates",
-        "description": "Select a data source or favourite and preview period.",
+        "description": "Select the central waste collection calendar, a collection area or a data source and the preview period.",
         "data": {
-          "preview_source": "Data source / favourite:",
+          "preview_source": "Calendar / area / source:",
           "preview_period": "Preview period:"
         }
       },
       "warning_area": {
-        "title": "Select data source area",
-        "description": "Choose global settings or a data source area.",
+        "title": "Select collection area",
+        "description": "Choose central settings or a collection area.",
         "data": {
-          "area": "Data source area:"
+          "area": "Collection area"
         },
         "submit": "Next"
+      },
+      "source_manage": {
+        "title": "Select data source",
+        "description": "Select the data source you want to rename.",
+        "data": {
+          "source_id": "Data source"
+        },
+        "submit": "Next"
+      },
+      "source_rename": {
+        "title": "Rename data source",
+        "description": "Current name: {source_name}. Leave empty to restore the original name.",
+        "data": {
+          "source_display_name": "Custom name (optional)"
+        },
+        "submit": "Save"
+      },
+      "cards_reset": {
+        "title": "Reset card settings",
+        "description": "Reset all individual card settings to their defaults. All custom card settings will be cleared.",
+        "data": {
+          "confirm": "I really want to reset the card settings."
+        },
+        "submit": "Reset"
+      },
+      "backups": {
+        "title": "Backup",
+        "menu_options": {
+          "backup_create": "Create backup",
+          "backup_restore": "Restore backup",
+          "backup_delete": "Delete backup"
+        }
+      },
+      "backup_delete": {
+        "title": "Delete backup",
+        "description": "{info}",
+        "data": {
+          "backups": "Backups"
+        },
+        "submit": "Next"
+      },
+      "backup_delete_confirm": {
+        "title": "Confirm deletion",
+        "description": "These backups will be permanently deleted.\n\n{selection}",
+        "data": {
+          "confirm": "Permanently delete selected backups"
+        },
+        "submit": "Delete"
+      },
+      "data_sources": {
+        "title": "Manage data sources",
+        "menu_options": {
+          "source_manage": "Rename data sources",
+          "source_delete": "Delete data source"
+        }
+      },
+      "source_delete": {
+        "title": "Delete data source",
+        "description": "Choose an imported file or URL calendar. Local Home Assistant calendars are protected.",
+        "data": {
+          "source_id": "Data source"
+        },
+        "submit": "Next"
+      },
+      "source_delete_empty": {
+        "title": "Delete data source",
+        "description": "There are no imported calendar files or URL calendars to delete.",
+        "data": {},
+        "submit": "Back"
+      },
+      "source_delete_confirm": {
+        "title": "Delete data source",
+        "description": "**{source_name}**\n\nThis source and its exclusive dates will be deleted. The central list will be rebuilt. Other sources and manual entries are preserved. Empty areas are removed. Matching favourites remain saved with automatic updates paused.",
+        "data": {
+          "confirm": "Permanently delete this source"
+        },
+        "submit": "Delete"
       }
     },
     "error": {
@@ -942,7 +1028,10 @@
       "invalid_favorite_name": "Enter a unique name.",
       "invalid_targets": "Select notification types and appropriate targets.",
       "no_favorites": "Save a calendar favourite first.",
-      "invalid_input": "Invalid input. Check the entered values."
+      "invalid_input": "Invalid input. Check the entered values.",
+      "area_has_manual": "Unassign the additional collections before removing this area.",
+      "backup_selection_changed": "The selection is out of date. Select again.",
+      "source_changed": "Data has changed. Select the source again."
     }
   }
 }

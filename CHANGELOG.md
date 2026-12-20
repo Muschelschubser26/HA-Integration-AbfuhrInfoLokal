@@ -1,3 +1,99 @@
+## 0.1.5 – Begrenzte Kalenderwiederholungen / Bounded calendar retries
+
+- Bei einem Fehler werden je Kalenderentität höchstens drei Wiederholungen nach 30, 60 und 120 Sekunden geplant (jeweils nach Ende des vorherigen Abrufs). Danach erst beim stündlichen Sicherheitsabruf oder bei einer relevanten Kalenderänderung erneut lesen. Der letzte Datenstand bleibt erhalten; nach ausgeschöpften Versuchen wird einmal pro zusammenhängendem Ausfall gewarnt. Unveränderte oder fachlich irrelevante Zustandsereignisse und erzwungene Aktualisierungen umgehen die Wartezeiten nicht. Das Zeitlimit von 15 Sekunden je Abruf bleibt bestehen.
+- On failure, each calendar entity gets at most three retries after 30, 60 and 120 seconds (measured from the end of the previous read). The next read is triggered by the hourly safety check or a relevant calendar change. Cached dates are retained; after the attempts are exhausted, one warning is logged per continuous outage. Unchanged or irrelevant events and forced refreshes cannot bypass backoff. The 15-second read timeout remains unchanged.
+
+## 0.1.4 – Kalender jederzeit ergänzen / Add calendars at any time
+
+## Deutsch
+
+- Ereignisgesteuerte Aktualisierung statt regelmäßiger Neuberechnung; stündlicher HA-Kalender-Sicherheitsabruf, einzelne Fehlerwiederholungen, genaue lokale Zeitpunkte und unveränderte Anzeige ohne Neurendern.
+
+- **Kalender jederzeit ergänzen:** Importiere weitere ICS-Dateien oder URL-Kalender schon vor der letzten Abholung. Füge lokale Abholtermine direkt im eingebundenen HA-Kalender hinzu. Ordne zusammengehörige Quellen einem Abfuhrbereich zu.
+- **Neue Prioritätslogik:** Gültige Termine aller zugeordneten Quellen haben Vorrang vor dem Status einer einzelnen URL. Der zentrale Abfuhrkalender führt die Termine jahresübergreifend und ohne Duplikate zusammen. Bei ausreichender Terminversorgung erzeugt eine noch nicht aktualisierte URL allein keine Warnung.
+- Ganzjährige automatische URL-Prüfung und optionale automatische Übernahme eindeutig erkannter und zugeordneter Termine; häufigere Prüfungen zum Jahreswechsel bleiben optional.
+- Lokale Kalenderabrufe mit Zeitlimit und automatischer Wiederholung bei vorübergehenden Störungen; vorhandene Termine bleiben bei Abruffehlern gespeichert.
+- Verbesserte Karten-, Abholhistorie-, Abfallarten- und Datenquellenverwaltung; Kartenreset mit Sicherung und korrigierten Standardwerten. Vorhandene individuelle Einstellungen bleiben erhalten.
+- Kontextbezogene Hilfen und beide Bedienungsanleitungen aktualisiert.
+
+Vor dem Update eine vollständige Home-Assistant-Sicherung erstellen. Bei manuellen Updates den bestehenden Ordner `data` erhalten.
+
+## English
+
+- Event-driven updates instead of frequent recalculation; hourly HA calendar safety reads, targeted recovery, exact local scheduling and no redraw for unchanged display data.
+
+- **Add calendars at any time:** Import additional ICS files or URL calendars before the last collection. Add dates directly to connected local HA calendars. Assign related sources to a collection area.
+- **New priority logic:** Valid dates from all assigned sources take precedence over the status of an individual URL. The central collection calendar combines dates across years without duplicates. An outdated URL alone does not cause a warning when collection coverage is sufficient.
+- Year-round automatic URL checks and optional automatic import of reliably recognised and mapped dates; more frequent checks at the year change remain optional.
+- Local calendar timeouts and automatic retries for temporary outages; existing dates are retained when reads fail.
+- Improved card, collection history, waste type and source management; card reset with backup and corrected defaults. Existing individual settings are retained.
+- Updated context help and both user manuals.
+
+Create a full Home Assistant backup before updating. For manual updates, retain the existing `data` folder.
+
+
+## 0.1.4 Beta – Kalenderstabilität / Calendar reliability
+
+- Lokale Kalender: unabhängige Wiederholung nach 30 Sekunden, spätestens nach 15 Sekunden Abbruch eines hängenden Abrufs. Ungültige Antworten ersetzen keine vorhandenen Kalenderdaten; nur anhaltende Störungen werden protokolliert.
+- Kartenreset: Standard für die Hervorhebung der nächsten Abholung aus; ausdrücklich gespeicherte Einstellungen bleiben erhalten. Statussymbole direkt nach der allgemeinen Kartendarstellung.
+- Diagnose: keine routinemäßigen Einträge und keine privaten Kalenderdetails im Protokoll; HA-Systemprotokoll statt eigener Logdateien.
+- Local calendars: independent retry after 30 seconds; 15-second read timeout. Invalid responses do not replace cached data. Only persistent outages are logged.
+- Card reset: next-collection highlight defaults to off; explicitly saved settings are preserved. Status icons follow general card appearance.
+- Diagnostics: no routine entries or private calendar details; uses HA system logging instead of separate log files.
+
+## 0.1.4 Beta – Datenquellen und Karten / Data sources and cards
+
+- Unter **Kalender und Datenquellen → Datenquellen verwalten** kannst Du Quellen umbenennen und importierte Dateien oder URL-Kalender nach Bestätigung löschen. Lokale Home-Assistant-Kalender sind geschützt. Die zentrale Liste wird aus den verbleibenden Quellen neu aufgebaut.
+- Beim Import kannst Du eine neue Quelle direkt einem vorhandenen Abfuhrbereich zuordnen.
+- Unter **Karten – Einstellungen → Statussymbole** ist „Uhrsymbol anzeigen“ standardmäßig aus. Die Markierung reicht bei geöffneten Details bis zum Rand des gewählten Eintrags.
+- Die Integration deaktiviert Sensoren und Bestätigungssensoren ohne anstehende oder offene Termine und aktiviert sie bei Bedarf wieder. Manuelle Deaktivierungen bleiben erhalten.
+
+- Under **Calendar and data sources → Manage data sources**, rename a source or confirm deletion of an imported file or URL calendar. Local Home Assistant calendars are protected. The central list is rebuilt from the remaining sources.
+- During import, you can assign a new source to an existing collection area.
+- Under **Card settings → Status icons**, Show clock icon is off by default. While details are open, the highlight extends to the edges of the selected entry.
+- Sensors and confirmation sensors without upcoming or pending dates are disabled and reactivated when needed. Manually disabled sensors stay disabled.
+
+## Beta 0.1.4 – Datensicherung und Abfallarten / Backups and waste types
+
+- Unter Datenverwaltung → Datensicherung kannst Du manuelle Sicherungen erstellen, wiederherstellen und nach Bestätigung löschen. / Under Data management → Backup you can create, restore and delete manual backups after confirmation.
+- Beim Zurücksetzen erscheinen die Einstellungen erst nach der Auswahl von Abfallarten. / Select waste types to display reset options.
+- Sensoren ohne anstehende Abholung werden deaktiviert. Bestehende IDs bleiben erhalten. / Sensors without upcoming collections are disabled. Existing IDs are preserved.
+
+## Beta 0.1.4 – Abholhistorie und Dialoge / Collection history and dialogs
+
+- Fehler beim Kartenreset mit schreibgeschützten HA-Einstellungen behoben. / Fixed card reset with read-only HA options.
+- Bereits bekannte Termine nach Ausfall nachholen; frühere Quellen in der Historie berücksichtigen. / Recover previously known dates after downtime; include former sources in history.
+- Zuordnungen mit tatsächlichen Quellenkennzeichnungen; einheitliche Abstände. / Mapping entries show actual source labels; consistent spacing.
+- Temporäre Hervorhebung des angeklickten Eintrags und kompakte Bereichsinformation. / Temporary selected-entry highlight and concise area details.
+
+## Beta 0.1.4 – Kartenstandard und Bedienung / Card defaults and usability
+
+- Einheitliche logische Quellennamen, gemeinsame Darstellung im Terminmenü und auf dem Dashboard. / Consistent logical source names and shared rendering in the collection dialog and dashboard.
+- Zentrale Karteneinstellungen als Standard; vollständiger Kartenreset mit Bestätigung und Sicherung. / Central card defaults; confirmed card reset with backup.
+- Kompakte Mehrfachauswahl, unabhängige Statussymbole für Abholzeit, Warnung und Terminfortführung sowie verbesserte Informationsfenster. / Compact multi-selection, independent collection time indicator and combined warning and continuation indicators, improved information dialogs.
+- Bestehende Einstellungen bleiben bei normalen Updates erhalten. / Existing settings are preserved on normal updates.
+
+## 0.1.4 Beta – Karten und Datenquellen
+
+- Optionale Datenquellennamen mit nachträglicher Umbenennung; stabile IDs.
+- Bereichs- und Quellenauswahl, gefilterte Statusinformationen, vollständige Klickflächen und unabhängige Datums-/Quellenanzeige.
+- Kontextabhängige Kalenderüberwachung und kleinere Dialogkorrekturen.
+
+# 0.1.4 Beta – Zentraler Abfuhrkalender / Central waste collection calendar
+
+- Abfuhrbereiche an einer Stelle verwalten; keine doppelte aktive Quellenauswahl. Verfügbare Quellen mit Terminanzahl, hinterlegte erschöpfte Quellen bleiben erhalten. / Manage areas in one place; no duplicate active-source selection. Show available sources with date counts, retain assigned exhausted sources.
+- Eigene Abholtermine einem Bereich zuordnen, ohne Warnungen über fehlende Folgetermine für einmalige Abholungen. / Assign additional collections to an area without missing-future-date warnings for one-off collections.
+- Bereichsweite Terminversorgung je Abfallart; aktuelle dezente Statussymbole im Informationsfenster, Quellennamen und URL-Host ohne Zugangsdaten. / Area-wide coverage per waste type; current small status badges, source names and URL host without credentials in the information panel.
+- Bereichsbezogene URL-Aktualisierung; automatische interne Quellenübergänge und größere farbige Sortierschaltflächen. / Area-specific URL updates, automatic internal source transitions and larger coloured sorting controls.
+- Gemeinsame, chronologische Termine je ausdrücklich eingerichtetem Abfuhrbereich, unabhängig von Kalenderart und Auswahlreihenfolge. / Combined chronological dates per explicitly configured collection area, regardless of source type or selection order.
+- Quellenübergreifende Terminnamenzuordnung, Duplikaterkennung, stabile Abholhistorie und Erinnerungen. / Shared event-name mapping, deduplication, stable history and reminders.
+- Automatischer Wechsel auf geeignete Folgequellen mit überprüfbaren Statusinformationen; überfällige Abholungen bleiben erhalten. / Automatic switching to eligible reserves with verified status information; overdue collections are retained.
+- Gemeinsame Quellenverwaltung, kombinierte individuelle Abfallartenauswahl und relevante Quellenbezeichnungen. / Unified source management, combined individual waste type filters and relevant source labels.
+- Kumulative Optionsmigration mit unveränderter Prod-Referenz und Erhaltung bestehender Einstellungen. / Cumulative options migration preserving existing settings and the production reference.
+- Einheitliche Gruppierung aller Karteneditoren nach Datenquellen, Quellenangaben, Abfallarten und Darstellung; eindeutige Feldbezeichnungen und bedingtes Ausblenden ohne Einstellungsverlust. / Consistent editor sections for sources, source captions, waste types and appearance; clear labels and conditional visibility without losing settings.
+- Karteneditoren: ausschließlich verfügbare Quellenoptionen und tatsächlich nutzbare abhängige Felder erzeugen; keine Platzhalter für erschöpfte oder fehlende Quellen. Gespeicherte Filter bleiben bis zur ausdrücklichen Änderung erhalten. / Card editors: generate only available source options and applicable dependent fields; retain saved filters until explicitly changed.
+- Beta für Praxistests, keine Produktionsfreigabe. / Beta for practical testing, not approved for production.
+
 ## Kontextbezogene Hilfe und Pulsier-Vorschau / Context help and pulse preview
 
 - Lokale DE/EN-Hilfe je Dialog, Hauptmenü verlinkt auf GitHub. / Local bilingual help per dialog; main menu links to GitHub.

@@ -55,30 +55,33 @@
       },
       "location_file": {
         "title": "Lokale Kalenderdatei importieren",
-        "description": "Datei hochladen oder eine vorhandene lokale Kalenderdatei auswählen.",
+        "description": "Datei hochladen oder eine vorhandene lokale Kalenderdatei auswählen.\n\nDu kannst jederzeit weitere Kalenderdateien importieren, unabhängig davon, ob noch Abholtermine aus bisherigen Importen ausstehen. Bestehende Abholtermine bleiben erhalten und neue Termine werden ergänzt. Dies gilt auch jahresübergreifend. Ordne die neue Quelle bei Bedarf dem gleichen Abfuhrbereich zu, damit ihre Termine gemeinsam angezeigt werden.",
         "data": {
           "location": "Lokaler Dateipfad (optional):",
-          "file": "Datei hochladen:"
+          "file": "Datei hochladen:",
+          "source_display_name": "Individueller Name (optional)"
         },
         "submit": "Weiter"
       },
       "location_calendar": {
         "title": "Lokalen Kalender auswählen",
-        "description": "Wähle den lokalen Home-Assistant-Kalender aus, der die Abholtermine enthält.",
+        "description": "Wähle den lokalen Home-Assistant-Kalender aus, der die Abholtermine enthält.\n\nDu kannst jederzeit weitere Abholtermine in Deinem eingebundenen lokalen Kalender ergänzen, auch für kommende Jahre. AbfuhrInfoLokal berücksichtigt diese automatisch. Eine manuelle Umstellung zum Jahreswechsel ist nicht erforderlich.",
         "data": {
-          "location": "Kalender:"
+          "location": "Kalender:",
+          "source_display_name": "Individueller Name (optional)"
         },
         "submit": "Weiter"
       },
       "location_url": {
         "title": "URL-Kalender importieren",
-        "description": "Favoriten auswählen oder eine Kalenderadresse eingeben.",
+        "description": "Favoriten auswählen oder eine Kalenderadresse eingeben.\n\nDu kannst jederzeit weitere URL-Kalender importieren, unabhängig davon, ob noch Abholtermine aus bisherigen Importen ausstehen. Bestehende Abholtermine bleiben erhalten und neue Termine werden ergänzt. Dies gilt auch jahresübergreifend. Ordne die neue Quelle bei Bedarf dem gleichen Abfuhrbereich zu, damit ihre Termine gemeinsam angezeigt werden.",
         "data": {
           "favorite": "Favoriten:",
           "location": "URL:",
           "save_favorite": "Als Favorit festlegen:",
           "calendar_choice": "Verfügbare Kalender:",
-          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können"
+          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können",
+          "source_display_name": "Individueller Name (optional)"
         },
         "submit": "Weiter",
         "data_description": {
@@ -164,7 +167,8 @@
         "description": "Termine ab heute: {count} (Neu: {new})  \n{first} - {last}\n\nAbfallarten:\n\n{types}\n\nVorhanden: {existing}  \nGeändert: {changed}\n\nVergangene Termine ignoriert: {past}\n\nVorhandene Termine bleiben bei aktivierter Option unverändert. Ohne diese Option werden passende zukünftige Termine aktualisiert; historische Termine bleiben erhalten.",
         "data": {
           "confirm": "Abholtermine importieren",
-          "ignore_existing": "Vorhandene Termine ignorieren:"
+          "ignore_existing": "Vorhandene Termine ignorieren:",
+          "import_area": "Abfuhrbereich zuordnen (optional)"
         },
         "submit": "Importieren"
       },
@@ -226,11 +230,11 @@
       "history": {
         "title": "Datenverwaltung",
         "menu_options": {
+          "backups": "Datensicherung",
           "history_settings": "Abholhistorie",
-          "backup_create": "Datensicherung erstellen",
-          "backup_restore": "Datensicherung wiederherstellen",
           "types_reset": "Abfallarten zurücksetzen",
-          "full_reset": "AbfuhrInfoLokal vollständig zurücksetzen"
+          "full_reset": "AbfuhrInfoLokal vollständig zurücksetzen",
+          "cards_reset": "Karteneinstellungen zurücksetzen"
         },
         "description": "{status}"
       },
@@ -268,10 +272,10 @@
         "title": "Karten – Einstellungen",
         "menu_options": {
           "dashboard_view": "Zentrale Karteneinstellungen",
+          "status_icons": "Statussymbole",
           "dashboard_minimal": "Minimalansicht",
           "dashboard_compact": "Kompaktübersicht",
-          "dashboard_preview": "Abfuhrvorschau",
-          "status_icons": "Statussymbole"
+          "dashboard_preview": "Abfuhrvorschau"
         }
       },
       "image_upload": {
@@ -332,10 +336,10 @@
           "warning_time": "Uhrzeit:",
           "warning_weekday": "Wochentag:",
           "warning_monthday": "Monatstag:",
-          "warning_inherit": "Globale Überwachungseinstellungen verwenden:"
+          "warning_inherit": "Zentrale Überwachungseinstellungen verwenden"
         },
         "submit": "Speichern",
-        "description": "Alle aktiven Datenquellen werden einzeln überwacht. Die Warnung erfolgt zur eingestellten Uhrzeit, sobald die Warnschwelle erreicht oder unterschritten ist."
+        "description": "{monitoring_scope} Die Warnung erfolgt zur eingestellten Uhrzeit, sobald die Warnschwelle erreicht oder unterschritten ist."
       },
       "warning_target": {
         "title": "Benachrichtigungsziel",
@@ -363,7 +367,7 @@
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
           "script_targets": "Home-Assistant-Scripts:",
-          "area_ids": "Datenquellenbereiche:"
+          "area_ids": "Abfuhrbereiche:"
         },
         "submit": "Speichern",
         "data_description": {
@@ -492,7 +496,7 @@
       },
       "rules_menu": {
         "title": "Abfallarten zuordnen",
-        "description": "Ordne die Abfallarten aus dem Kalender deinen eigenen Abfallarten zu.",
+        "description": "Ordne Terminnamen deinen Abfallarten zu – unabhängig von der Datenquelle.",
         "data": {
           "assignment_type": "Abfallart:"
         },
@@ -504,24 +508,24 @@
           "source_calendar": "Lokalen Kalender auswählen",
           "source_file": "Lokale Kalenderdatei importieren",
           "source_url": "URL-Kalender importieren",
-          "source_active": "Aktive Datenquellen auswählen",
+          "source_active": "Abfuhrbereiche verwalten",
           "source_preview": "Abfuhrtermine anzeigen",
           "favorites": "Favoriten verwalten",
-          "source_switch": "Automatischer Datenquellenwechsel",
           "analysis_revoke": "URL-Analyse-Freigaben widerrufen",
-          "auto_update": "Automatische URL-Kalenderaktualisierung"
+          "auto_update": "Automatische URL-Kalenderaktualisierung",
+          "data_sources": "Datenquellen verwalten"
         }
       },
       "source_active": {
-        "title": "Aktive Datenquellen auswählen",
-        "description": "Wähle die Datenquellen aus, die gleichzeitig verwendet werden sollen. Datei- und URL-basierte Kalender werden aus dem letzten freigegebenen Import geladen.",
+        "title": "Abfuhrbereiche verwalten",
+        "description": "Fasse zusammengehörige Datenquellen zu einem zentralen Abfuhrkalender zusammen. Jeder Abfuhrbereich bleibt unabhängig.",
         "data": {
           "active_source": "Aktive Datenquellen:",
           "enabled": "Automatischen Datenquellenwechsel aktivieren:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
           "script_targets": "Scripts:",
-          "groups": "Datenquellenbereiche"
+          "groups": "Abfuhrbereiche"
         },
         "submit": "Speichern"
       },
@@ -537,7 +541,7 @@
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
           "script_targets": "Home-Assistant-Scripts:",
-          "area_ids": "Datenquellenbereiche:"
+          "area_ids": "Abfuhrbereiche:"
         },
         "submit": "Hinzufügen",
         "data_description": {
@@ -553,11 +557,12 @@
       },
       "location_file": {
         "title": "Lokale Kalenderdatei importieren",
-        "description": "Datei hochladen oder eine vorhandene lokale Kalenderdatei auswählen.",
+        "description": "Datei hochladen oder eine vorhandene lokale Kalenderdatei auswählen.\n\nDu kannst jederzeit weitere Kalenderdateien importieren, unabhängig davon, ob noch Abholtermine aus bisherigen Importen ausstehen. Bestehende Abholtermine bleiben erhalten und neue Termine werden ergänzt. Dies gilt auch jahresübergreifend. Ordne die neue Quelle bei Bedarf dem gleichen Abfuhrbereich zu, damit ihre Termine gemeinsam angezeigt werden.",
         "data": {
           "location": "Lokaler Dateipfad (optional):",
           "file": "Datei hochladen:",
-          "delete_local": "Kalenderdatei nach erfolgreichem Import löschen"
+          "delete_local": "Kalenderdatei nach erfolgreichem Import löschen",
+          "source_display_name": "Individueller Name (optional)"
         },
         "submit": "Weiter"
       },
@@ -654,21 +659,23 @@
       },
       "location_calendar": {
         "title": "Lokalen Kalender auswählen",
-        "description": "Wähle den lokalen Home-Assistant-Kalender aus, der die Abholtermine enthält.",
+        "description": "Wähle den lokalen Home-Assistant-Kalender aus, der die Abholtermine enthält.\n\nDu kannst jederzeit weitere Abholtermine in Deinem eingebundenen lokalen Kalender ergänzen, auch für kommende Jahre. AbfuhrInfoLokal berücksichtigt diese automatisch. Eine manuelle Umstellung zum Jahreswechsel ist nicht erforderlich.",
         "data": {
-          "location": "Kalender:"
+          "location": "Kalender:",
+          "source_display_name": "Individueller Name (optional)"
         },
         "submit": "Weiter"
       },
       "location_url": {
         "title": "URL-Kalender importieren",
-        "description": "Favoriten auswählen oder eine Kalenderadresse eingeben.",
+        "description": "Favoriten auswählen oder eine Kalenderadresse eingeben.\n\nDu kannst jederzeit weitere URL-Kalender importieren, unabhängig davon, ob noch Abholtermine aus bisherigen Importen ausstehen. Bestehende Abholtermine bleiben erhalten und neue Termine werden ergänzt. Dies gilt auch jahresübergreifend. Ordne die neue Quelle bei Bedarf dem gleichen Abfuhrbereich zu, damit ihre Termine gemeinsam angezeigt werden.",
         "data": {
           "favorite": "Favoriten:",
           "location": "URL:",
           "save_favorite": "Als Favorit festlegen:",
           "calendar_choice": "Verfügbare Kalender:",
-          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können"
+          "share_url": "Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können",
+          "source_display_name": "Individueller Name (optional)"
         },
         "submit": "Weiter",
         "data_description": {
@@ -740,9 +747,9 @@
       },
       "auto_update": {
         "title": "Automatische URL-Kalenderaktualisierung",
-        "description": "Prüft eingerichtete URL-basierte Kalender (auch inaktive Quellen und URL-Favoriten) regelmäßig auf neue Abholtermine, unabhängig vom Warnschwellwert. Für einen festgelegten Zeitraum kann ein kürzeres Prüfintervall eingestellt werden.",
+        "description": "Lege Standard, Prüfintervalle und automatische Übernahme von URL-Kalendern fest. Abfuhrbereiche können die Aktivierung ausdrücklich überschreiben.\n\nNeue Kalender und Abholtermine können ganzjährig erkannt und bei aktivierter automatischer Übernahme importiert werden, sobald sie eindeutig erkannt und zugeordnet sind. Noch ausstehende Abholtermine bleiben erhalten. Die häufigere Prüfung zum Jahreswechsel dient lediglich dazu, neu bereitgestellte Kalender schneller zu erkennen.",
         "data": {
-          "enabled": "Automatische URL-Kalenderaktualisierung aktivieren:",
+          "enabled": "Standard für automatische URL-Aktualisierung:",
           "auto_import": "Neue Kalender automatisch importieren:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
@@ -785,26 +792,26 @@
         "submit": "Zurück"
       },
       "source_switch": {
-        "title": "Automatischer Datenquellenwechsel",
-        "description": "Wechselt bei erschöpfter aktiver Datenquelle ausschließlich auf eine ausdrücklich freigegebene Ersatzdatenquelle im selben Bereich.",
+        "title": "Abfuhrbereiche verwalten",
+        "description": "Fasse zusammengehörige Datenquellen zu einem zentralen Abfuhrkalender zusammen. Jeder Abfuhrbereich bleibt unabhängig.",
         "data": {
           "enabled": "Automatischen Datenquellenwechsel aktivieren:",
           "channels": "Benachrichtigungsarten:",
           "mobile_targets": "Mobile Geräte:",
           "script_targets": "Scripts:",
-          "groups": "Datenquellenbereiche"
+          "groups": "Abfuhrbereiche"
         },
         "submit": "Speichern"
       },
       "status_icons": {
         "title": "Statussymbole",
         "data": {
-          "show_warning": "Warnsymbol anzeigen:",
+          "show_warning": "Warn- und Statussymbole anzeigen",
           "warning_limit": "Warnsymbol bei weniger als (Abholungen je Abfallart):",
-          "show_update": "Status der automatischen URL-Kalenderaktualisierung anzeigen:"
+          "show_clock": "Uhrsymbol anzeigen"
         },
         "submit": "Speichern",
-        "description": "A grün: URL-Automatik aktiv und passende Quelle eingerichtet. A rot: Automatik deaktiviert. X rot: Automatik aktiv, aber keine passende URL-Datenquelle. Nur zusammen mit dem Warnsymbol."
+        "description": "Die Statussymbole informieren über die verbleibenden Abholtermine und die automatische Terminfortführung."
       },
       "full_reset": {
         "title": "AbfuhrInfoLokal vollständig zurücksetzen",
@@ -887,7 +894,9 @@
           "reminder_enabled": "Erinnerung hinzufügen",
           "lead": "Tage vor der Abholung:",
           "time": "Uhrzeit:",
-          "reminder_text": "Erinnerungstext (optional):"
+          "reminder_text": "Erinnerungstext (optional):",
+          "assign_area": "Einem Abfuhrbereich zuordnen",
+          "area_id": "Abfuhrbereich"
         }
       },
       "rules_add": {
@@ -914,19 +923,96 @@
       },
       "source_preview": {
         "title": "Abfuhrtermine anzeigen",
-        "description": "Wähle eine Datenquelle oder einen Favoriten und den Vorschauzeitraum.",
+        "description": "Wähle den zentralen Abfuhrkalender, einen Abfuhrbereich oder eine Datenquelle und den Vorschauzeitraum.",
         "data": {
-          "preview_source": "Datenquelle / Favorit:",
+          "preview_source": "Abfuhrkalender / Bereich / Quelle:",
           "preview_period": "Vorschauzeitraum:"
         }
       },
       "warning_area": {
-        "title": "Datenquellenbereich auswählen",
-        "description": "Wähle die globalen Einstellungen oder einen Datenquellenbereich.",
+        "title": "Abfuhrbereich auswählen",
+        "description": "Wähle die zentralen Einstellungen oder einen Abfuhrbereich.",
         "data": {
-          "area": "Datenquellenbereich:"
+          "area": "Abfuhrbereich"
         },
         "submit": "Weiter"
+      },
+      "source_manage": {
+        "title": "Datenquelle auswählen",
+        "description": "Wähle die Datenquelle aus, die du umbenennen möchtest.",
+        "data": {
+          "source_id": "Datenquelle"
+        },
+        "submit": "Weiter"
+      },
+      "source_rename": {
+        "title": "Datenquelle umbenennen",
+        "description": "Aktueller Name: {source_name}. Leere das Feld, um den ursprünglichen Namen zu verwenden.",
+        "data": {
+          "source_display_name": "Individueller Name (optional)"
+        },
+        "submit": "Speichern"
+      },
+      "cards_reset": {
+        "title": "Karteneinstellungen zurücksetzen",
+        "description": "Setze sämtliche individuellen Karteneinstellungen auf die Standardwerte zurück. Dabei werden alle eigenen Karteneinstellungen entfernt.",
+        "data": {
+          "confirm": "Ich möchte die Karteneinstellungen wirklich zurücksetzen."
+        },
+        "submit": "Zurücksetzen"
+      },
+      "backups": {
+        "title": "Datensicherung",
+        "menu_options": {
+          "backup_create": "Datensicherung erstellen",
+          "backup_restore": "Datensicherung wiederherstellen",
+          "backup_delete": "Datensicherung löschen"
+        }
+      },
+      "backup_delete": {
+        "title": "Datensicherung löschen",
+        "description": "{info}",
+        "data": {
+          "backups": "Datensicherungen"
+        },
+        "submit": "Weiter"
+      },
+      "backup_delete_confirm": {
+        "title": "Löschen bestätigen",
+        "description": "Diese Datensicherungen werden endgültig gelöscht.\n\n{selection}",
+        "data": {
+          "confirm": "Ausgewählte Datensicherungen endgültig löschen"
+        },
+        "submit": "Löschen"
+      },
+      "data_sources": {
+        "title": "Datenquellen verwalten",
+        "menu_options": {
+          "source_manage": "Datenquellen umbenennen",
+          "source_delete": "Datenquelle löschen"
+        }
+      },
+      "source_delete": {
+        "title": "Datenquelle löschen",
+        "description": "Wähle eine importierte Kalenderdatei oder einen URL-Kalender. Lokale Home-Assistant-Kalender sind geschützt.",
+        "data": {
+          "source_id": "Datenquelle"
+        },
+        "submit": "Weiter"
+      },
+      "source_delete_empty": {
+        "title": "Datenquelle löschen",
+        "description": "Es gibt keine importierten Kalenderdateien oder URL-Kalender zum Löschen.",
+        "data": {},
+        "submit": "Zurück"
+      },
+      "source_delete_confirm": {
+        "title": "Datenquelle löschen",
+        "description": "**{source_name}**\n\nDiese Quelle und ihre eigenen Termine werden gelöscht. Die zentrale Liste wird neu aufgebaut. Termine aus anderen Quellen und eigene Einträge bleiben erhalten. Leere Bereiche entfallen. Zugehörige Favoriten bleiben ohne automatische Aktualisierung gespeichert.",
+        "data": {
+          "confirm": "Diese Datenquelle endgültig löschen"
+        },
+        "submit": "Löschen"
       }
     },
     "error": {
@@ -942,7 +1028,10 @@
       "invalid_favorite_name": "Bitte einen eindeutigen Namen eingeben.",
       "invalid_targets": "Bitte Benachrichtigungsarten und passende Ziele auswählen.",
       "no_favorites": "Bitte zuerst einen Kalenderfavoriten speichern.",
-      "invalid_input": "Ungültige Eingabe. Prüfe die angegebenen Werte."
+      "invalid_input": "Ungültige Eingabe. Prüfe die angegebenen Werte.",
+      "area_has_manual": "Ordne die eigenen Abholtermine zuerst einem anderen Bereich zu oder löse deren Zuordnung.",
+      "backup_selection_changed": "Die Auswahl ist nicht mehr aktuell. Bitte wähle erneut.",
+      "source_changed": "Die Daten haben sich geändert. Wähle die Quelle erneut aus."
     }
   }
 }

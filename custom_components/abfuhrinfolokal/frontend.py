@@ -1,6 +1,7 @@
 """Serve the frontend and register the cards as a Lovelace resource safely."""
 import asyncio
 import logging
+from time import monotonic
 from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
@@ -18,18 +19,20 @@ KEY = f'{DOMAIN}_frontend_registration'
 
 def _state(hass):
     return hass.data.setdefault(KEY, {'lock': asyncio.Lock(), 'static': False,
-                                      'images': False, 'navigation': False, 'retry': None, 'warning': None})
+                                      'images': False, 'navigation': False, 'retry': None, 'warning': None, 'failure_since': None, 'retry_delay': 15})
 
 
 def _retry(hass, state):
     if state['retry'] is not None:
         return
 
-    def run(_now):
+    async def run(_now):
         state['retry'] = None
         hass.async_create_task(async_register_frontend(hass))
 
-    state['retry'] = async_call_later(hass, 15, run)
+    delay=state.get('retry_delay',15)
+    state['retry'] = async_call_later(hass, delay, run)
+    state['retry_delay']=min(delay*2,300)
 
 
 def _finish(state):
@@ -37,6 +40,8 @@ def _finish(state):
         state['retry']()
         state['retry'] = None
     state['warning'] = None
+    state['failure_since'] = None
+    state['retry_delay'] = 15
 
 
 async def async_register_frontend(hass):
@@ -78,11 +83,14 @@ async def async_register_frontend(hass):
             _finish(state)
             return True
         except Exception as exc:
-            # Repeated identical startup failures should not flood the system log.
-            message = str(exc)
-            if state['warning'] != message:
-                _LOGGER.warning('AbfuhrInfoLokal frontend registration failed; retry scheduled: %s', exc)
-                state['warning'] = message
+            # A transient startup failure is not an incident. Never expose raw
+            # exception text (it may contain private paths or identifiers).
+            now = monotonic()
+            if state['failure_since'] is None:
+                state['failure_since'] = now
+            if now - state['failure_since'] >= 120 and state['warning'] is None:
+                _LOGGER.warning('AbfuhrInfoLokal frontend registration unavailable for at least 120 seconds')
+                state['warning'] = True
             _retry(hass, state)
             return False
 

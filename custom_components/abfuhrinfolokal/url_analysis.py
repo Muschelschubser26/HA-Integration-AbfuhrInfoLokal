@@ -71,7 +71,7 @@ async def post(url,status):
 
 class SubmissionQueue:
     def __init__(self,store,approvals,send=post,clock=time.time,events=None):
-        self.store=store; self.approvals=approvals; self.send=send; self.clock=clock; self.events=events
+        self.store=store; self.approvals=approvals; self.send=send; self.clock=clock; self.events=events; self.wakeup=asyncio.Event()
 
     async def tick(self):
         """Persist attempt before sending, so restart cannot reset retry budget."""
@@ -120,11 +120,28 @@ class SubmissionQueue:
                     await self.store.async_save(updated)
             except Exception:pass
 
+        deadlines=[v['next'] for k,v in updated.items() if k!='_events'
+                   and not v['done'] and v['attempts']<MAX_ATTEMPTS
+                   and self.approvals().get(k)==v['status']]
+        deadlines.extend(v['next'] for k,v in event_state.items()
+                         if v['completed']<len(events[k]['results']) and k in self.approvals()
+                         and self.events().get(k,{}).get('epoch')==events[k]['epoch'])
+        return min(deadlines,default=None)
+
+    def wake(self):
+        self.wakeup.set()
+
     async def run(self):
+        """Sleep until an actual approved submission is due, not every 30s."""
         while True:
-            try:await self.tick()
-            except Exception:pass
-            await asyncio.sleep(30)
+            self.wakeup.clear()
+            try:due=await self.tick()
+            except Exception:due=self.clock()+RETRY_SECONDS
+            if due is None:
+                await self.wakeup.wait()
+            else:
+                try:await asyncio.wait_for(self.wakeup.wait(),max(.1,due-self.clock()))
+                except TimeoutError:pass
 
 # Localized strings mirrored in HA native fallback translations; parity covered by tests.
 CONSENT_TEXT = {'de': ('Internet-URL an AbfuhrInfoLokal übermitteln, um die Analyse für Deinen Jahreswechsel optimieren zu können', 'Die Übermittlung ist freiwillig. Es werden ausschließlich die angegebene Kalender-URL und das Ergebnis der automatischen Jahreswechsel-Erkennung übermittelt. Es werden keine weiteren Daten aus Home Assistant, keine Geräteinformationen und keine Nutzungsdaten übertragen. Die übermittelten Informationen dienen ausschließlich der Verbesserung der automatischen Jahreswechsel-Erkennung. Die IP-Adresse kann technisch bedingt durch den Hosting-Provider in Serverprotokollen gespeichert werden. AbfuhrInfoLokal speichert und analysiert diese IP-Adresse nicht. Gib nur öffentlich zugängliche Kalender-URLs ohne persönliche Daten oder Zugangsdaten frei.'), 'en': ('Submit the internet URL to AbfuhrInfoLokal to improve the analysis for your year change', 'Submission is voluntary. Only the specified calendar URL and the result of automatic year-change recognition are transmitted. No other Home Assistant data, device information or usage data are transmitted. The information is used exclusively to improve automatic year-change recognition. The hosting provider may record the IP address in server logs for technical reasons. AbfuhrInfoLokal does not store or analyse this IP address. Only approve publicly accessible calendar URLs without personal data or credentials.')}

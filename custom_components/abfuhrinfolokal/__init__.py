@@ -22,6 +22,25 @@ async def async_setup(hass, config):
     return True
 
 async def async_setup_entry(hass,entry):
+    from .backup_guard import BackupInProgress
+    reported=hass.data.setdefault(DOMAIN+'_setup_failure_reported',set())
+    try:
+        result=await _setup_entry(hass,entry)
+    except BackupInProgress:
+        # The HA backup barrier intentionally prevents writes; this is not a
+        # migration failure or a data-integrity incident.
+        raise
+    except Exception:
+        # Keep identifiers and private calendar data out of diagnostic messages.
+        if entry.entry_id not in reported:
+            _LOGGER.error("AbfuhrInfoLokal setup or migration failed; check the current backup before retrying")
+            reported.add(entry.entry_id)
+        raise
+    else:
+        if result:reported.discard(entry.entry_id)
+        return result
+
+async def _setup_entry(hass,entry):
     from .images import migrate_legacy_images
     from .sources import migrate
     from .migrations import entry_options, checkpoint_required, write_checkpoint, version

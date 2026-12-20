@@ -126,10 +126,18 @@ const primaryKeys = Object.freeze({
   "rules_add": "save",
   "analysis_revoke": "revoke",
   "source_preview": "show",
-  "warning_area": "next"
+  "warning_area": "next",
+  "source_manage": "next",
+  "source_rename": "save",
+  "cards_reset": "reset",
+  "backup_delete": "next",
+  "backup_delete_confirm": "delete",
+  "source_delete": "next",
+  "source_delete_confirm": "delete",
+  "source_delete_empty": "back"
 });
 // END GENERATED BUTTON LABELS
-const returnOnly = new Set(['about','no_calendar','import_error','empty_list','backup_done','calendar_readonly','reminder_delete_empty','reminder_edit_empty']);
+const returnOnly = new Set(['source_delete_empty','about','no_calendar','import_error','empty_list','backup_done','calendar_readonly','reminder_delete_empty','reminder_edit_empty']);
 export function primaryButtonKey(step) {
   return step.type === 'create_entry' ? 'finish' : primaryKeys[step.step_id] || 'ok';
 }
@@ -262,7 +270,7 @@ export function decorateAppearance(dialog,state,root,step) {
   const draftState=state.appearanceDraft?.step===step?state.appearanceDraft:(state.appearanceDraft={step,positions:{},lastTargets:JSON.stringify(haForm.data?.card_types||[])});let stored={},busy=false,disposed=false;const appearanceDraft=draftState.positions;try{stored=JSON.parse(step.description_placeholders?.card_settings||'{}');}catch{}
   const find=name=>[...(haForm.shadowRoot?.querySelectorAll('ha-selector,ha-form-select')||[])].find(n=>n.name===name||n.schema?.name===name);
   const set=(name,value)=>{if(name==='size'||name.startsWith('position_'))appearanceDraft[name]=value;find(name)?.dispatchEvent(new CustomEvent('value-changed',{detail:{value},bubbles:true,composed:true}));};
-  const sync=()=>{if(busy||disposed)return;busy=true;try{hidePositions();const values=()=>({...form._stepData,...haForm.data,...appearanceDraft});const targets=values().card_types||[],targetKey=JSON.stringify(targets);if(targetKey!==draftState.lastTargets){draftState.lastTargets=targetKey;if(targets.length===1&&stored[targets[0]]){const old=stored[targets[0]];set('size',old.size);for(const k of ['small','standard','large'])set('position_'+k,old.image_positions?.[k]||old.image_position||'after_left');}}const v=values(),primary=state.custom?.querySelector('[data-ail-action=primary]');if(primary){primary.disabled=!targets.length;primary.style.background=targets.length?'var(--primary-color,#039bc1)':'#808080';}for(const [key,button,check,card,select] of buttons){const p=v['position_'+key]||v.image_position||'after_left';select.value=p==='right'?'after_middle':p;card.setConfig({use_global:false,size:key,date_format:'both',image_position:p});const active=key===v.size;button.setAttribute('aria-pressed',String(active));button.style.borderColor=active?'var(--primary-color,#039bc1)':'var(--divider-color,#aaa)';check.textContent=active?(english?'✓ Selected':'✓ Ausgewählt'):'';}}finally{busy=false;}};
+  const sync=()=>{if(busy||disposed)return;busy=true;try{hidePositions();const values=()=>({...form._stepData,...haForm.data,...appearanceDraft});const targets=values().card_types||[],targetKey=JSON.stringify(targets);if(targetKey!==draftState.lastTargets){draftState.lastTargets=targetKey;if(targets.length===1&&stored[targets[0]]){const old=stored[targets[0]];set('size',old.size);for(const k of ['small','standard','large'])set('position_'+k,old.image_positions?.[k]||old.image_position||'left');}}const v=values(),primary=state.custom?.querySelector('[data-ail-action=primary]');if(primary){primary.disabled=!targets.length;primary.style.background=targets.length?'var(--primary-color,#039bc1)':'#808080';}for(const [key,button,check,card,select] of buttons){const p=v['position_'+key]||v.image_position||'left';select.value=p==='right'?'after_middle':p;card.setConfig({use_global:false,size:key,date_format:'both',image_position:p});const active=key===v.size;button.setAttribute('aria-pressed',String(active));button.style.borderColor=active?'var(--primary-color,#039bc1)':'var(--divider-color,#aaa)';check.textContent=active?(english?'✓ Selected':'✓ Ausgewählt'):'';}}finally{busy=false;}};
   const hiddenPositions=new Map();const hidePositions=()=>{for(const k of ['size','position_small','position_standard','position_large','image_position']){const n=find(k);if(n){if(!hiddenPositions.has(n))hiddenPositions.set(n,n.style.display);if(n.style.display!=='none')n.style.display='none';}}};const changed=()=>{sync();queueMicrotask(sync);};const observer=new MutationObserver(()=>{hidePositions();const anchor=find('position_small')||find('image_position');if(!group.isConnected&&anchor)anchor.before(group);});const cleanup=()=>{disposed=true;observer.disconnect();haForm.removeEventListener('value-changed',changed);group.remove();field.style.display=fieldDisplay;field.style.marginBlockStart=fieldMargin;for(const [n,style] of hiddenPositions)n.style.display=style;};const fieldMargin=field.style.marginBlockStart;
   for(const [key,label] of [['small',english?'Small':'Klein'],['standard','Standard'],['large',english?'Large':'Groß']]){
     const button=doc.createElement('div');button.setAttribute('role','button');button.tabIndex=0;button.dataset.ailSize=key;
@@ -313,21 +321,22 @@ function imageCatalogue(doc,step,english,values,setField,{browse=false,inline=fa
   for(const f of [type,colour,search])f.addEventListener(f===search?'input':'change',filter);
   if(!browse){const standard=doc.createElement('button');standard.type='button';standard.textContent=tr('Standardbild verwenden','Use default image');standard.style.cssText='margin-top:12px;padding:8px;color:var(--primary-color);background:none;border:1px solid var(--divider-color);border-radius:8px;font:inherit;cursor:pointer';standard.addEventListener('click',()=>{setField('image','__default__');queueMicrotask(sync);});root.append(standard);}
   if(onUpload){const upload=doc.createElement('button');upload.type='button';upload.textContent=tr('Eigenes Bild hochladen','Upload own image');upload.style.cssText='margin:12px 0 0 8px;padding:8px;color:var(--primary-color);background:none;border:1px solid var(--divider-color);border-radius:8px;font:inherit;cursor:pointer';upload.addEventListener('click',onUpload);root.append(upload);}
-  function sync(){const v=values().image;const image=choices[v]?v:(v==='__default__'?step.description_placeholders?.default_image:step.description_placeholders?.current_image)||'';if(image&&old.getAttribute('src')!==image)old.src=image;old.hidden=!image;for(const {url,button,check} of buttons){button.setAttribute('aria-pressed',String(v===url));button.style.borderColor=v===url?'var(--primary-color,#009bc2)':'var(--divider-color,#aaa)';const t=v===url?'✓':'';if(check.textContent!==t)check.textContent=t;}const text=tr('Ausgewähltes Bild: ','Selected image: ')+(choices[v]||tr('Standardbild','Default image'));if(summary.textContent!==text)summary.textContent=text;}
+  function sync(){const v=values().image;const image=choices[v]?v:(v==='__default__'?step.description_placeholders?.default_image:step.description_placeholders?.current_image)||'';if(image&&old.getAttribute('src')!==image)old.src=image;old.hidden=!image;for(const {url,button,check} of buttons){button.setAttribute('aria-pressed',String(v===url));button.style.borderColor=v===url?'var(--primary-color,#009bc2)':'var(--divider-color,#aaa)';const t=v===url?'✓':'';if(check.textContent!==t)check.textContent=t;}const text=tr('Ausgewähltes Bild: ','Selected image: ')+(choices[v]||tr('Standardbild','Default image'));if(summary.textContent!==text)summary.textContent=text;summary.style.display=text?'':'none';}
   filter();sync();return {root,sync};
 }
 
 // Confirmation is a presentation gate; backend handlers independently validate it.
 // BEGIN GENERATED CONFIRMATIONS
-const CONFIRMATIONS={"favorite_delete_confirm":["Löschen","Delete",true],"image_delete_confirm":["Löschen","Delete",true],"assignment_delete":["Löschen","Delete",true],"rule_confirm":["Löschen","Delete",true],"manual_delete":["Löschen","Delete",true],"reminder_delete_confirm":["Löschen","Delete",true],"calendar_delete":["Löschen","Delete",true],"history_delete":["Löschen","Delete",true],"mapping_reset":["Zurücksetzen","Reset",true],"types_reset_confirm":["Zurücksetzen","Reset",true],"full_reset":["Zurücksetzen","Reset",true],"analysis_revoke":["Widerrufen","Revoke",true],"backup_restore":["Wiederherstellen","Restore",true],"backup_create":["Erstellen","Create",false],"preview":["Importieren","Import",false],"missed_close_confirm":["Bestätigen","Confirm",false]};
+const CONFIRMATIONS={"source_delete_confirm":["Löschen","Delete",true],"backup_delete_confirm":["Löschen","Delete",true],"cards_reset":["Zurücksetzen","Reset",true],"favorite_delete_confirm":["Löschen","Delete",true],"image_delete_confirm":["Löschen","Delete",true],"assignment_delete":["Löschen","Delete",true],"rule_confirm":["Löschen","Delete",true],"manual_delete":["Löschen","Delete",true],"reminder_delete_confirm":["Löschen","Delete",true],"calendar_delete":["Löschen","Delete",true],"history_delete":["Löschen","Delete",true],"mapping_reset":["Zurücksetzen","Reset",true],"types_reset_confirm":["Zurücksetzen","Reset",true],"full_reset":["Zurücksetzen","Reset",true],"analysis_revoke":["Widerrufen","Revoke",true],"backup_restore":["Wiederherstellen","Restore",true],"backup_create":["Erstellen","Create",false],"preview":["Importieren","Import",false],"missed_close_confirm":["Bestätigen","Confirm",false]};
 // END GENERATED CONFIRMATIONS
 const RESET_STEPS=new Set(Object.keys(CONFIRMATIONS).filter(k=>CONFIRMATIONS[k][2]));
 const DIRTY_STEPS=new Set(['auto_update','source_switch']);
 const SWITCH_STEPS=new Set(['source_switch','source_active']);
 // The native HA form gap is 24px; keep 40% of it at the explicitly approved boundaries.
-const COMPACT_BEFORE={auto_update:['notify_found','notify_imported','season_start'],dashboard_minimal:['pulse'],dashboard_compact:['highlight','show_unknown','sort'],dashboard_preview:['show_days','group_month','days'],status_icons:['show_warning','warning_limit','show_update'],reminder_new:['suppress_confirmed'],reminder_detail:['suppress_confirmed'],manual_detail:['cutoff','reminder_enabled','time']};
-const GATED_STEPS=new Set([...Object.keys(CONFIRMATIONS),'types_reset']);
+const COMPACT_BEFORE={rules_add:['exact'],auto_update:['auto_import','notify_imported','season_start'],dashboard_minimal:['pulse'],dashboard_compact:['highlight','show_unknown','sort'],dashboard_preview:['show_days','group_month','days'],status_icons:['show_clock','show_warning','warning_limit'],reminder_new:['suppress_confirmed'],reminder_detail:['suppress_confirmed'],manual_detail:['cutoff','reminder_enabled','time']};
+const GATED_STEPS=new Set([...Object.keys(CONFIRMATIONS),'backup_delete','types_reset']);
 export function confirmationReady(step,v,word=CONFIRMATIONS[step]?.[0]){
+  if(step==='backup_delete')return Array.isArray(v.backups)&&v.backups.length>0;
   if(step==='types_reset')return Array.isArray(v.types)&&v.types.length>0&&Array.isArray(v.fields)&&v.fields.length>0;
   if(step==='backup_restore'&&!v.backup_kind)return false;
   return step==='full_reset' ? typeof word==='string'&&v.confirm===word : Object.hasOwn(CONFIRMATIONS,step)&&v.confirm===true;
@@ -414,7 +423,7 @@ export function decorateExtras(dialog,state,root,step){
   const values=()=>({...form._stepData,...haForm.data});
   if(DIRTY_STEPS.has(step.step_id)&&state.initialSettings?.step!==step)state.initialSettings={step,value:JSON.stringify(values())};
   const setField=(name,value)=>field(name)?.dispatchEvent(new CustomEvent('value-changed',{detail:{value},bubbles:true,composed:true}));
-  const filePicker=step.step_id==='location_file',sourcePreview=step.step_id==='source_preview',assignments=step.step_id==='rules_menu',address=['location_url','favorite_add','favorite_detail'].includes(step.step_id),pulse=step.step_id==='dashboard_minimal',images=['image_detail','image_catalog'].includes(step.step_id),dynamic=['preview','analysis_revoke','mapping','types','image_assign','rules_unmapped','history_filter','history_view','backup_create','backup_restore','types_reset_confirm','mapping_reset','rules_add','rules_group','warning','auto_update','reminder_new','reminder_detail','type_detail','types_reset','source_switch','status_icons','rules','full_reset','manual_detail','dashboard_compact','dashboard_preview','source_active','favorite_delete','image_delete','reminder_delete','rule_remove'].includes(step.step_id);
+  const filePicker=step.step_id==='location_file',sourcePreview=step.step_id==='source_preview',assignments=step.step_id==='rules_menu',address=['location_url','favorite_add','favorite_detail'].includes(step.step_id),pulse=step.step_id==='dashboard_minimal',images=['image_detail','image_catalog'].includes(step.step_id),dynamic=['preview','analysis_revoke','mapping','types','image_assign','rules_unmapped','history_filter','history_view','backup_create','backup_restore','types_reset_confirm','mapping_reset','rules_add','rules_group','warning','auto_update','reminder_new','reminder_detail','type_detail','types_reset','source_switch','status_icons','rules','full_reset','manual_detail','dashboard_compact','dashboard_preview','source_active','favorite_delete','image_delete','reminder_delete','rule_remove','source_delete'].includes(step.step_id);
   const multiSchema=(step.data_schema||haForm.schema||[]);let wasteGroups={};try{wasteGroups=JSON.parse(step.description_placeholders?.waste_groups||'{}');}catch{}const multis=Array.isArray(multiSchema)?multiSchema.filter(x=>x.selector?.select?.multiple):[];
   if(!filePicker&&!sourcePreview&&!address&&!pulse&&!images&&!assignments&&!dynamic&&!GATED_STEPS.has(step.step_id)&&!multis.length)return;
   if(state.extras?.form===haForm&&state.extras?.step===step&&state.extras?.box.isConnected&&state.extras.fields.every(n=>n.isConnected)){state.extras.sync();return;}
@@ -432,7 +441,7 @@ export function decorateExtras(dialog,state,root,step){
     cleanupExtra=()=>{closePicker?.();if(line.isConnected){line.before(location);line.remove();location.style.cssText=oldStyle;}if(remove)remove.style.display='';hint.remove();};haForm.after(box);box.hidden=true;
   }else if(sourcePreview){
     let rows=[],statusIcons={},previewDashboard={};try{rows=JSON.parse(step.description_placeholders?.preview_rows||'[]');statusIcons=JSON.parse(step.description_placeholders?.preview_status_icons||'{}');previewDashboard=JSON.parse(step.description_placeholders?.preview_dashboard||'{}');}catch{}
-    const render=()=>{if(!box.isConnected||!customElements.get('abfuhrinfolokal-preview'))return;box.replaceChildren();if(!rows.length){box.textContent=step.description_placeholders?.preview_message||'';return;}const card=doc.createElement('abfuhrinfolokal-preview');card.setConfig({...previewDashboard,use_global:false,show_actions:false,days:90});card.hass={locale:{language:english?'en':'de'},states:{'sensor.ail_preview':{state:String(rows.length),attributes:{abfuhrinfolokal:true,next:rows,rows,upcoming:rows,status_icons:statusIcons}}}};box.append(card);};haForm.after(box);
+    const render=()=>{if(!box.isConnected||!customElements.get('abfuhrinfolokal-preview'))return;box.replaceChildren();if(!rows.length){box.textContent=step.description_placeholders?.preview_message||'';return;}const card=doc.createElement('abfuhrinfolokal-preview');const id=step.description_placeholders?.preview_selected||'__active__',label=step.description_placeholders?.preview_source_label||id;const scoped=rows.map(r=>({...r,display_source_id:id}));card.setConfig({...previewDashboard,use_global:false,show_actions:false,days:Number(step.description_placeholders?.preview_period)||7,source_ids:['__active__']});card.hass={locale:{language:english?'en':'de'},states:{'sensor.ail_preview':{state:String(rows.length),attributes:{abfuhrinfolokal:true,active_available:true,next:scoped,rows:scoped,upcoming:scoped,status_icons:statusIcons,source_models:{[id]:{label,short_name:label}}}}}};box.append(card);};haForm.after(box);
     if(customElements.get('abfuhrinfolokal-preview'))render();else{try{const url=new URL('cards.js',import.meta.url);url.search=new URL(import.meta.url).search;cardModule=cardModule||import(url.href).catch(()=>null);cardModule.then(render);}catch{}}
     sync=()=>{const v=values();const ready=step.description_placeholders?.preview_ready==='1'&&String(v.preview_source)===step.description_placeholders.preview_selected&&String(v.preview_period)===step.description_placeholders.preview_period;
       box.style.display=ready?'':'none';const b=state.custom?.querySelector('[data-ail-action=primary]');if(b)b.hidden=ready;};
@@ -494,9 +503,41 @@ export function decorateExtras(dialog,state,root,step){
     const separated=new Set(['dashboard_compact:sort_direction','history_filter:type']);
     function replaceField(name,make){const n=field(name);if(!n)return;const old=n.style.display;const wrap=doc.createElement('div');wrap.style.cssText='grid-column:1/-1;margin:0';if(separated.has(step.step_id+':'+name))wrap.style.marginBottom='16px';n.after(wrap);const draw=make(wrap);enhanced.push({name,n,old,wrap,draw});}
     const selectStyle='font:inherit;min-width:0;width:100%;padding:8px;min-height:44px;box-sizing:border-box;border:1px solid var(--divider-color,#aaa);border-radius:8px;color:var(--primary-text-color);background:var(--card-background-color)';
+    if(step.step_id==='rules_group'&&field('assignment_entry')){
+      let rows=[];try{rows=JSON.parse(step.description_placeholders?.assignment_sources||'[]');}catch{}
+      if(Array.isArray(rows)&&rows.length){
+        const t=(de,en)=>english?en:de,add={id:'__add__',title:t('Zuordnung hinzufügen','Add assignment'),sources:[]};
+        const options=[add,...rows],byId=new Map(options.map(r=>[r.id,r]));
+        const color=r=>r.sources?.length===1&&r.sources[0].kind==='calendar'?'#23632c':r.id==='__add__'||r.sources?.length?'#006d91':'#666666';
+        const glyph=r=>r.id==='__add__'?'mdi:plus':r.sources?.length>1?'mdi:calendar-multiple':({calendar:'mdi:calendar',file:'mdi:file-document-outline',url:'mdi:link-variant'})[r.sources?.[0]?.kind]||'mdi:tag-outline';
+        const icon=(r,small=false)=>{const i=doc.createElement('ha-icon');i.setAttribute('icon',glyph(r));i.setAttribute('aria-hidden','true');i.style.cssText=`--mdc-icon-size:${small?18:24}px;color:${color(r)};flex:none`;return i;};
+        const badge=(text,r)=>{const b=doc.createElement('span');b.textContent=text;b.style.cssText=`font-size:.85em;line-height:1.35;padding:3px 8px;border-radius:12px;background:color-mix(in srgb,${color(r)} 13%,var(--card-background-color,#fff));color:var(--primary-text-color,#202124);overflow-wrap:anywhere;max-width:100%;box-sizing:border-box`;return b;};
+        const originLabels=r=>r.sources?.length?r.sources.map(x=>x.label):[t('Keine Quelle nachweisbar','No known source')];
+        const description=form.shadowRoot.querySelector('.description,ha-markdown,[slot=description],#description');
+        const priorDescription=description?.style.display;
+        if(description)description.style.display='none';
+        const head=doc.createElement('div');head.dataset.ailAssignmentSummary='1';head.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 24px;min-width:0';
+        const name=doc.createElement('strong');name.textContent=(step.description_placeholders?.waste_name||'')+':';head.append(name);
+        for(const r of rows){const chip=doc.createElement('span');chip.style.cssText=`display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;padding:5px 9px;border-radius:10px;background:color-mix(in srgb,${color(r)} 12%,var(--card-background-color,#fff))`;const txt=doc.createElement('span');txt.textContent=r.title;txt.style.cssText='min-width:0;overflow-wrap:anywhere';chip.title=originLabels(r).join(' · ');chip.append(icon(r,true),txt);head.append(chip);}
+        haForm.before(head);assignmentHeader=head;
+        replaceField('assignment_entry',wrap=>{
+          wrap.dataset.ailAssignmentPicker='1';wrap.style.minWidth='0';
+          const button=doc.createElement('button');button.type='button';button.style.cssText='display:flex;align-items:center;text-align:left;gap:12px;width:100%;min-height:56px;padding:12px;border:0;border-bottom:1px solid var(--secondary-text-color,#777);border-radius:5px 5px 0 0;background:var(--secondary-background-color,#f2f2f2);color:var(--primary-text-color,#202124);font:inherit;cursor:pointer';button.setAttribute('aria-expanded','false');
+          const text=doc.createElement('span');text.style.cssText='display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere';const label=doc.createElement('small');label.textContent=t('Zuordnung: *','Assignment: *');label.style.color='var(--secondary-text-color,#666)';const value=doc.createElement('span');text.append(label,value);const arrow=doc.createElement('span');arrow.textContent='⌄';button.append(text,arrow);
+          const list=doc.createElement('div');list.dataset.ailAssignmentChoices='1';list.hidden=true;list.style.cssText='box-sizing:border-box;padding:6px;border:1px solid var(--divider-color,#ddd);border-radius:8px;box-shadow:0 4px 12px #0002;background:var(--card-background-color,#fff);max-height:45dvh;overflow:auto';
+          const items=[];function toggle(open,focus=false){list.hidden=!open;button.setAttribute('aria-expanded',String(open));if(focus)(open?items[0]:button)?.focus();}
+          for(const r of options){const op=doc.createElement('button');op.type='button';op.dataset.assignmentId=r.id;op.style.cssText='display:flex;gap:12px;align-items:center;width:100%;min-height:48px;box-sizing:border-box;padding:10px;border:0;border-radius:6px;background:none;color:var(--primary-text-color,#202124);font:inherit;text-align:left;cursor:pointer';const tile=doc.createElement('span');tile.style.cssText=`display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px;background:color-mix(in srgb,${color(r)} 12%,var(--card-background-color,#fff))`;tile.append(icon(r));const content=doc.createElement('span');content.style.cssText='display:grid;gap:5px;flex:1;min-width:0;overflow-wrap:anywhere';const title=doc.createElement('span');title.textContent=r.title;content.append(title);if(r.id!=='__add__'){const sources=doc.createElement('span');sources.style.cssText='display:flex;flex-wrap:wrap;gap:4px';for(const origin of r.sources?.length?r.sources:[{label:originLabels(r)[0]}])sources.append(badge(origin.label,{sources:origin.kind?[origin]:[]}));content.append(sources);}else{title.style.fontWeight='600';title.style.color='var(--primary-color,#039bc1)';op.style.marginBottom='6px';}op.append(tile,content);op.addEventListener('click',()=>{setField('assignment_entry',r.id);toggle(false,true);});items.push(op);list.append(op);}
+          button.addEventListener('click',()=>toggle(list.hidden));wrap.addEventListener('keydown',e=>{if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();toggle(false,true);}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(list.hidden){toggle(true,true);return;}const i=items.indexOf(e.target);items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();}});wrap.addEventListener('focusout',e=>{if(e.relatedTarget&&!wrap.contains(e.relatedTarget))toggle(false);});wrap.append(button,list);
+          return (v,show)=>{wrap.hidden=!show;wrap.style.display=show?'':'none';value.textContent=(byId.get(v)||add).title;for(const op of items){const selected=op.dataset.assignmentId===v;op.setAttribute('aria-pressed',String(selected));op.style.background=selected?'color-mix(in srgb,var(--primary-color,#039bc1) 10%,var(--card-background-color,#fff))':'none';}};
+        });
+        // Restore the native description if the HA step is re-rendered or enhancement is removed.
+        head.restoreDescription=()=>{if(description)description.style.display=priorDescription;};
+      }
+    }
+
     const monthName=m=>new Intl.DateTimeFormat(language,{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2000,m-1,1)));
     const fill=(el,items,value)=>{const wanted=String(value);if(el.dataset.options!==JSON.stringify(items)){el.replaceChildren();for(const [v,label] of items){const opt=doc.createElement('option');opt.value=String(v);opt.textContent=label;el.append(opt);}el.dataset.options=JSON.stringify(items);}el.value=wanted;};
-    if(step.step_id==='auto_update'){const checkbox=field('enabled'),interval=field('season_interval');if(checkbox){checkbox.style.setProperty('margin-block',`${-FORM_GAP*0.6}px`,'important');checkbox.style.paddingBlock='0';}if(interval)interval.style.setProperty('margin-block-start','16px','important');}if(step.step_id==='auto_update')for(const [name,title] of [['season_start',english?'Start':'Beginn'],['season_end',english?'End':'Ende']])replaceField(name,wrap=>{
+    if(step.step_id==='auto_update'){const checkbox=field('enabled'),interval=field('season_interval');if(checkbox){checkbox.style.setProperty('margin-block-start',`${-FORM_GAP*0.6}px`,'important');checkbox.style.setProperty('margin-block-end','0px','important');checkbox.style.paddingBlock='0';}if(interval)interval.style.setProperty('margin-block-start','16px','important');}if(step.step_id==='auto_update')for(const [name,title] of [['season_start',english?'Start':'Beginn'],['season_end',english?'End':'Ende']])replaceField(name,wrap=>{
       const heading=doc.createElement('div');heading.textContent=title+':';heading.style.marginBottom='4px';const row=doc.createElement('div');row.style.cssText='display:grid;grid-template-columns:1fr 2fr;gap:8px';const day=doc.createElement('select'),month=doc.createElement('select');day.dataset.ailSeason=name+'-day';month.dataset.ailSeason=name+'-month';day.setAttribute('aria-label',title+(english?' day':' Tag'));month.setAttribute('aria-label',title+(english?' month':' Monat'));day.style.cssText=month.style.cssText=selectStyle;row.append(day,month);wrap.append(heading,row);
       const days=m=>new Date(Date.UTC(2000,m,0)).getUTCDate(),pad=n=>String(n).padStart(2,'0');
       const save=()=>{const m=Number(month.value),d=Math.min(Number(day.value)||1,days(m));setField(name,pad(m)+'-'+pad(d));};day.addEventListener('change',save);month.addEventListener('change',save);
@@ -519,8 +560,8 @@ export function decorateExtras(dialog,state,root,step){
     }
     // Replace native chip selectors only when the serialized HA schema is available.
     for(const spec of multis){const n=field(spec.name),options=spec.selector.select.options||[];if(!n||!options.length)continue;
-      const opts=options.map(x=>typeof x==='string'?{value:x,label:x}:x);const wrap=doc.createElement('div');wrap.style.cssText='grid-column:1/-1;margin:0;'+(step.step_id==='dashboard_view'&&spec.name==='card_types'?'margin-bottom:16px;':'');const title=doc.createElement('div');title.style.fontWeight='600';title.textContent=n.label||n.schema?.label||({types:english?'Waste types:':'Abfallarten:',channels:english?'Notification types:':'Benachrichtigungsarten:',warning_channels:english?'Notification types:':'Benachrichtigungsarten:',mobile_targets:english?'Mobile devices:':'Mobile Geräte:',warning_mobile_targets:english?'Mobile devices:':'Mobile Geräte:',script_targets:english?'Scripts:':'Scripts:',warning_script_targets:english?'Scripts:':'Scripts:',fields:english?'Settings:':'Einstellungen:',card_types:english?'Apply format to:':'Format anwenden auf:',order:english?'Custom order:':'Individuelle Reihenfolge:'}[spec.name]||spec.name);const chips=doc.createElement('div');chips.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center';wrap.append(title,chips);n.after(wrap);const old=n.style.display;n.style.display='none';let prev='';
-      const draw=(v,show)=>{wrap.style.display=show?'':'none';let selected=Array.isArray(v)?v:[];if(spec.name==='active_source')selected=selected.filter(id=>opts.some(x=>x.value===id));if(selected.includes('all'))selected=['all'];const key=JSON.stringify(selected);if(key===prev)return;prev=key;chips.replaceChildren();for(const id of selected){const chip=doc.createElement('button');chip.type='button';chip.textContent=(opts.find(x=>x.value===id)?.label||id)+' ×';chip.setAttribute('aria-label',(english?'Remove ':'Entfernen: ')+id);chip.style.cssText='border:0;border-radius:20px;padding:8px 12px;background:var(--secondary-background-color,#ddd);color:var(--primary-text-color);font:inherit;cursor:pointer';chip.addEventListener('click',()=>setField(spec.name,selected.filter(x=>x!==id)));chips.append(chip);}
+      const opts=options.map(x=>typeof x==='string'?{value:x,label:x}:x);const wrap=doc.createElement('div');wrap.style.cssText='grid-column:1/-1;margin:0;'+(step.step_id==='dashboard_view'&&spec.name==='card_types'?'margin-bottom:16px;':'');const title=doc.createElement('div');title.style.fontWeight='600';title.textContent=n.label||n.schema?.label||({backups:english?'Backups':'Datensicherungen',types:english?'Waste types:':'Abfallarten:',channels:english?'Notification types:':'Benachrichtigungsarten:',warning_channels:english?'Notification types:':'Benachrichtigungsarten:',mobile_targets:english?'Mobile devices:':'Mobile Geräte:',warning_mobile_targets:english?'Mobile devices:':'Mobile Geräte:',script_targets:english?'Scripts:':'Scripts:',warning_script_targets:english?'Scripts:':'Scripts:',fields:english?'Settings:':'Einstellungen:',card_types:english?'Apply format to:':'Format anwenden auf:',order:english?'Custom order:':'Individuelle Reihenfolge:'}[spec.name]||spec.name);const chips=doc.createElement('div');chips.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center';wrap.append(title,chips);n.after(wrap);const old=n.style.display;n.style.display='none';let prev='';
+      const draw=(v,show)=>{wrap.style.display=show?'':'none';let selected=Array.isArray(v)?v:[];if(spec.name==='active_source')selected=selected.filter(id=>opts.some(x=>x.value===id));if(selected.includes('all'))selected=['all'];const key=JSON.stringify(selected);if(key===prev)return;prev=key;chips.replaceChildren();if((step.step_id==='dashboard_view'&&spec.name==='card_types')||(step.step_id==='backup_delete'&&spec.name==='backups')){chips.style.cssText='display:grid;gap:8px;margin-top:8px';for(const x of opts){const l=doc.createElement('label');l.style.cssText='display:flex;align-items:center;gap:12px;min-height:44px;padding:8px;border:1px solid '+(selected.includes(x.value)?'var(--primary-color)':'var(--divider-color)')+';border-radius:8px;cursor:pointer';const c=doc.createElement('input');c.type='checkbox';c.checked=selected.includes(x.value);c.style.accentColor='var(--primary-color)';c.addEventListener('change',()=>setField(spec.name,c.checked?[...selected,x.value]:selected.filter(i=>i!==x.value)));if(spec.name==='backups')l.style.overflowWrap='anywhere';l.append(c,doc.createTextNode(x.label));chips.append(l);}if(spec.name==='backups')return;const all=doc.createElement('button');all.type='button';all.textContent=selected.length===opts.length?(english?'Clear selection':'Auswahl aufheben'):(english?'Select all':'Alle auswählen');all.addEventListener('click',()=>setField(spec.name,selected.length===opts.length?[]:opts.map(x=>x.value)));chips.append(all);return;}for(const id of selected){const chip=doc.createElement('button');chip.type='button';chip.textContent=(opts.find(x=>x.value===id)?.label||id)+' ×';chip.setAttribute('aria-label',(english?'Remove ':'Entfernen: ')+id);chip.style.cssText='border:0;border-radius:20px;padding:8px 12px;background:var(--secondary-background-color,#ddd);color:var(--primary-text-color);font:inherit;cursor:pointer';chip.addEventListener('click',()=>setField(spec.name,selected.filter(x=>x!==id)));chips.append(chip);}
       if(!selected.includes('all')&&opts.some(x=>x.value!=='all'&&!selected.includes(x.value))){
         const add=doc.createElement('button');add.type='button';add.dataset.ailAdd='1';add.textContent=english?'+ Add':'+ Hinzufügen';add.setAttribute('aria-expanded','false');add.style.cssText='max-width:100%;border:0;border-radius:20px;padding:8px 12px;background:var(--secondary-background-color,#e4f6fb);color:var(--primary-color,#009bc2);font:inherit;cursor:pointer';
         const choices=doc.createElement('div');choices.hidden=true;choices.dataset.ailChoices='1';choices.style.cssText='flex-basis:100%;border:1px solid var(--divider-color,#aaa);border-radius:8px;padding:4px';choices.setAttribute('role','group');
@@ -553,29 +594,47 @@ export function decorateExtras(dialog,state,root,step){
     const spacing=[];
     function adjustGap(node,pixels){if(!node)return;const old=node.style.getPropertyValue('margin-block-start'),priority=node.style.getPropertyPriority('margin-block-start');spacing.push([node,old,priority]);node.style.setProperty('margin-block-start',`${pixels}px`,'important');}
     for(const name of COMPACT_BEFORE[step.step_id]||[]){const node=enhanced.find(x=>x.name===name)?.wrap||field(name);adjustGap(node,-FORM_GAP*0.6);}
-    if(['reminder_new','reminder_detail'].includes(step.step_id))adjustGap(field('lead'),12);
-    if(step.step_id==='warning')adjustGap(field('warning_repeat'),12);
+    if(['reminder_new','reminder_detail'].includes(step.step_id)){adjustGap(field('lead'),12);adjustGap(field('name'),24);}
+    if(step.step_id==='warning')adjustGap(field('warning_repeat'),12);if(step.step_id==='manual_detail')adjustGap(field('date'),24);if(step.step_id==='cards_reset')adjustGap(field('confirm'),0);
     let groupPanel,groupCleanup=()=>{},syncGroupSelection=()=>{};
     if(SWITCH_STEPS.has(step.step_id)&&field('groups')){
       const native=field('groups'),oldDisplay=native.style.display;let groups=[],sources={};try{groups=JSON.parse(values().groups||'[]');sources=JSON.parse(step.description_placeholders?.group_sources||'{}');}catch{}
       if(!Array.isArray(groups))groups=[];
       groupPanel=doc.createElement('section');groupPanel.style.cssText='display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0';native.after(groupPanel);native.style.display='none';
       const tr=(d,e)=>english?e:d;let seq=0;const write=()=>setField('groups',JSON.stringify(groups));
-      const draw=()=>{groupPanel.replaceChildren();const heading=doc.createElement('strong');heading.textContent=tr('Datenquellenbereiche','Source areas');groupPanel.append(heading);for(const g of groups){const box=doc.createElement('div');box.style.cssText='display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--divider-color,#aaa);border-radius:8px';const name=doc.createElement('input');name.type='text';name.value=g.name||'';name.placeholder=tr('Bezeichnung des Bereichs','Area name');name.setAttribute('aria-label',name.placeholder);name.style.cssText='width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:8px';name.addEventListener('input',()=>{g.name=name.value;write();});box.append(name);const label=doc.createElement('strong');label.textContent=tr('Zulässige Datenquellen','Permitted sources');box.append(label);for(const [id,title] of Object.entries(sources)){const row=doc.createElement('label'),cb=doc.createElement('input');row.style.cssText='display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere;min-height:44px';cb.type='checkbox';cb.checked=(g.sources||[]).includes(id);cb.disabled=groups.some(h=>h!==g&&(h.sources||[]).includes(id));cb.addEventListener('change',()=>{g.sources=cb.checked?[...new Set([...(g.sources||[]),id])]:(g.sources||[]).filter(x=>x!==id);if(!g.sources.includes(g.active))g.active=g.sources[0]||'';write();draw();});row.append(cb,doc.createTextNode(title));box.append(row);}const active=doc.createElement('select');active.style.cssText='width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:8px';active.setAttribute('aria-label',tr('Aktive Datenquelle','Active source'));for(const id of g.sources||[]){const op=doc.createElement('option');op.value=id;op.textContent=sources[id]||tr('Nicht verfügbare Datenquelle','Unavailable source');active.append(op);}active.value=g.active||'';active.addEventListener('change',()=>{g.active=active.value;const selected=values().active_source;if(Array.isArray(selected)&&selected.some(id=>g.sources.includes(id))){setField('active_source',selected.map(id=>g.sources.includes(id)?g.active:id).filter((id,i,a)=>a.indexOf(id)===i));}write();});const al=doc.createElement('label');al.textContent=tr('Aktive Datenquelle','Active source');al.append(active);box.append(al);const remove=actionButton(doc,tr('Bereich entfernen','Remove area'),'remove_area');remove.addEventListener('click',()=>{groups=groups.filter(h=>h!==g);write();draw();});box.append(remove);groupPanel.append(box);}const add=actionButton(doc,tr('Weiteren Bereich hinzufügen','Add another area'),'add_area');add.addEventListener('click',()=>{groups.push({id:'group_'+Date.now()+'_'+(++seq),name:'',sources:[],active:''});write();draw();});groupPanel.append(add);};draw();let previousSelection=JSON.stringify(values().active_source);syncGroupSelection=()=>{const selected=values().active_source,key=JSON.stringify(selected);if(key===previousSelection)return;previousSelection=key;if(!Array.isArray(selected))return;let changed=false;for(const g of groups){const members=selected.filter(id=>g.sources.includes(id));if(members.length===1&&g.active!==members[0]){g.active=members[0];changed=true;}}if(changed){write();draw();}};groupCleanup=()=>{groupPanel.remove();native.style.display=oldDisplay;};
+      const central=step.description_placeholders?.central_areas==='1'&&step.step_id==='source_active';
+      let counts={},urlSources=[],occurrences={},manualCounts={};try{counts=JSON.parse(step.description_placeholders?.group_counts||'{}');urlSources=JSON.parse(step.description_placeholders?.group_url_sources||'[]');occurrences=JSON.parse(step.description_placeholders?.group_occurrences||'{}');manualCounts=JSON.parse(step.description_placeholders?.group_manual_counts||'{}');}catch{}
+      if(central){const assigned=new Set(groups.flatMap(g=>g.sources||[]));for(const id of values().active_source||[]){if(!assigned.has(id)){groups.push({id:'group_'+Date.now()+'_'+(++seq),name:sources[id]||id,sources:[id],active:id});assigned.add(id);}}}
+      const commit=()=>{if(JSON.stringify(groups)!==values().groups)write();};
+      const draw=()=>{groupPanel.replaceChildren();const heading=doc.createElement('strong');heading.textContent=central?tr('Abfuhrbereiche','Collection areas'):tr('Datenquellenbereiche','Source areas');groupPanel.append(heading);for(const g of groups){const box=doc.createElement('div');box.style.cssText='display:grid;gap:12px;min-width:0;padding:16px;border:1px solid var(--divider-color,#aaa);border-radius:8px';const name=doc.createElement('input');name.type='text';name.value=g.name||'';name.placeholder=tr('Bezeichnung des Bereichs','Area name');name.setAttribute('aria-label',name.placeholder);name.style.cssText='width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:8px';if(central){const title=doc.createElement('label');title.textContent=tr('Name des Abfuhrbereichs','Collection area name');box.append(title);}name.addEventListener('input',()=>{g.name=name.value;commit();});box.append(name);const label=doc.createElement('strong');label.style.marginTop='8px';label.textContent=central?((g.sources||[]).length===1?tr('Zugehörige Datenquelle','Assigned source'):tr('Zugehörige Datenquellen','Assigned sources')):tr('Zulässige Datenquellen','Permitted sources');box.append(label);const exhausted=doc.createElement('details');const expiredTitle=doc.createElement('summary');expiredTitle.textContent=tr('Hinterlegte Quellen ohne zukünftige Termine','Assigned sources without future dates');exhausted.append(expiredTitle);for(const [id,title] of Object.entries(sources)){const selected=(g.sources||[]).includes(id);if(central&&Number(counts[id]||0)<=0&&!selected)continue;const row=doc.createElement('label'),cb=doc.createElement('input');row.style.cssText='display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere;min-height:44px';cb.type='checkbox';cb.checked=selected;cb.disabled=groups.some(h=>h!==g&&(h.sources||[]).includes(id));if(central&&cb.disabled)row.title=tr('Bereits einem anderen Abfuhrbereich zugeordnet.','Already assigned to another collection area.');cb.addEventListener('change',()=>{g.sources=cb.checked?[...new Set([...(g.sources||[]),id])]:(g.sources||[]).filter(x=>x!==id);if(!g.sources.includes(g.active))g.active=g.sources[0]||'';commit();draw();});const content=doc.createElement('span');content.textContent=title;if(central){const small=doc.createElement('small');small.style.cssText='display:block;color:var(--secondary-text-color);';const count=Number(counts[id]||0);small.textContent=count===0?tr('Keine zukünftigen Termine – Zuordnung bleibt erhalten','No future dates – assignment retained'):count===1?tr('1 verbleibende Abholung','1 remaining collection'):tr(`${count} verbleibende Abholungen`,`${count} remaining collections`);content.append(small);}row.append(cb,content);if(central&&Number(counts[id]||0)<=0)exhausted.append(row);else box.append(row);}if(exhausted.childElementCount>1)box.append(exhausted);if(central){const n=(g.sources||[]).length,stat=doc.createElement('small');stat.textContent=n===1?tr('1 Datenquelle zugeordnet','1 source assigned'):tr(`${n} Datenquellen zugeordnet`,`${n} sources assigned`);box.append(stat);}if(!central){const active=doc.createElement('select');active.style.cssText='width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:8px';active.setAttribute('aria-label',tr('Aktive Datenquelle','Active source'));for(const id of g.sources||[]){const op=doc.createElement('option');op.value=id;op.textContent=sources[id]||tr('Nicht verfügbare Datenquelle','Unavailable source');active.append(op);}active.value=g.active||'';active.addEventListener('change',()=>{g.active=active.value;const selected=values().active_source;if(Array.isArray(selected)&&selected.some(id=>g.sources.includes(id))){setField('active_source',selected.map(id=>g.sources.includes(id)?g.active:id).filter((id,i,a)=>a.indexOf(id)===i));}write();});const al=doc.createElement('label');al.textContent=tr('Aktive Datenquelle','Active source');al.append(active);box.append(al);}else{const hint=doc.createElement('small');const strong=doc.createElement('strong');strong.textContent=tr('zentralen Abfuhrkalender','central waste collection calendar');hint.append(doc.createTextNode(tr('Alle zugehörigen Termine werden im ','All assigned dates are included in the ')),strong,doc.createTextNode(tr(' berücksichtigt.','.')));box.append(hint);const section=(label,help,checked,disabled,fn)=>{const wrap=doc.createElement('div');wrap.style.cssText='display:grid;gap:6px;border-top:1px solid var(--divider-color);padding-top:16px;margin-top:8px';const row=doc.createElement('label'),cb=doc.createElement('input');row.style.cssText='display:flex;align-items:center;gap:8px;min-height:44px';cb.type='checkbox';cb.checked=checked;cb.disabled=disabled;cb.addEventListener('change',()=>{fn(cb.checked);commit();});row.append(cb,doc.createTextNode(label));const small=doc.createElement('small');small.textContent=help;wrap.append(row,small);box.append(wrap);};section(tr('Zugeordnete eigene Abholtermine berücksichtigen','Include assigned additional collections'),tr('Zum Beispiel selbst erstellte Sperrmülltermine.','For example, manually created bulky waste collections.'),g.include_manual!==false,false,v=>g.include_manual=v);const hasUrl=(g.sources||[]).some(id=>urlSources.includes(id));section(tr('Automatische URL-Kalenderaktualisierung aktivieren','Enable automatic URL calendar updates'),hasUrl?tr('Unter der URL-Kalenderaktualisierung stellst du Prüfintervall und automatische Übernahme ein.','Set the check interval and automatic import in URL calendar updates.'):tr('Keine Kalender-URL zugeordnet.','No calendar URL assigned.'),hasUrl&&(g.url_auto??step.description_placeholders.group_url_default==='1'),!hasUrl,v=>g.url_auto=v);}if(central){const supply=doc.createElement('div');supply.style.cssText='display:grid;gap:6px;border-top:1px solid var(--divider-color);padding-top:16px;margin-top:8px';const title=doc.createElement('strong');title.textContent=tr('Terminversorgung','Collection schedule coverage');const n=new Set((g.sources||[]).flatMap(id=>occurrences[id]||[])).size;const info=doc.createElement('small');info.textContent=n===1?tr('1 gültiger regulärer Abholtermin','1 valid regular collection'):tr(`${n} gültige reguläre Abholtermine`,`${n} valid regular collections`);const manual=Number(manualCounts[g.id]||0);const extra=doc.createElement('small');extra.textContent=manual===1?tr('1 zugeordneter eigener Abholtermin','1 assigned additional collection'):tr(`${manual} zugeordnete eigene Abholtermine`,`${manual} assigned additional collections`);supply.append(title,info);if(g.include_manual!==false&&manual)supply.append(extra);box.append(supply);}const remove=actionButton(doc,tr('Abfuhrbereich entfernen','Remove collection area'),'remove_area');remove.style.marginTop='8px';remove.addEventListener('click',()=>{groups=groups.filter(h=>h!==g);commit();draw();});box.append(remove);groupPanel.append(box);}const add=actionButton(doc,groups.length?tr('Weiteren Bereich hinzufügen','Add another area'):tr('Bereich hinzufügen','Add area'),'add_area');add.addEventListener('click',()=>{groups.push({id:'group_'+Date.now()+'_'+(++seq),name:'',sources:[],active:''});commit();draw();});groupPanel.append(add);};draw();let previousSelection=JSON.stringify(values().active_source);syncGroupSelection=()=>{if(central)return;const selected=values().active_source,key=JSON.stringify(selected);if(key===previousSelection)return;previousSelection=key;if(!Array.isArray(selected))return;let changed=false;for(const g of groups){const members=selected.filter(id=>g.sources.includes(id));if(members.length===1&&g.active!==members[0]){g.active=members[0];changed=true;}}if(changed){write();draw();}};groupPanel.dataset.central=central?'1':'0';groupCleanup=()=>{groupPanel.remove();native.style.display=oldDisplay;};
     }
     if(step.step_id==='backup_restore'&&state.restoreSelection?.step!==step)state.restoreSelection={step,value:values().backup_kind};
     sync=()=>{const v=values();if(step.step_id==='backup_restore'&&v.backup_kind!==state.restoreSelection.value){state.restoreSelection.value=v.backup_kind;if(v.confirm){setField('confirm',false);v.confirm=false;}}if(backupInfo){const detail=backupDetails[v.backup_kind];const text=detail?[(english?'Created: ':'Erstellt am: ')+detail.date,(english?'Backup type: ':'Sicherungsart: ')+detail.type,(english?'Reason: ':'Grund: ')+detail.reason].join('\n'):(english?'No backup selected.':'Keine Datensicherung ausgewählt.');if(backupInfo.textContent!==text){backupInfo.style.whiteSpace='pre-line';backupInfo.textContent=text;}}const warning=step.step_id==='warning',auto=step.step_id==='auto_update'||SWITCH_STEPS.has(step.step_id),prefix=warning?'warning_':'',on=!warning||v.warning_enabled!==false,cs=v[prefix+'channels']||[];
-      const show=name=>{if(warning&&name==='warning_inherit')return true;if(warning&&v.warning_inherit===true)return false;if(step.step_id==='dashboard_view'&&state.appearance&&['size','position_small','position_standard','position_large','image_position'].includes(name))return false;if(step.step_id==='dashboard_compact'&&name==='sort_direction')return v.sort!=='custom';if(step.step_id==='dashboard_compact'&&name==='order')return v.sort==='custom';if(step.step_id==='rules_group'&&name==='assignment_action'&&v.assignment_entry==='__add__')return false;if(warning&&name==='warning_weekday'&&v.warning_repeat!=='weekly')return false;if(warning&&name==='warning_monthday'&&v.warning_repeat!=='monthly')return false;if(step.step_id==='auto_update'&&['season_start','season_end','season_interval'].includes(name)&&!v.seasonal)return false;if(step.step_id==='manual_detail'&&['lead','time','reminder_text'].includes(name)&&!v.reminder_enabled)return false;if(warning&&name!=='warning_enabled'&&!on)return false;if(SWITCH_STEPS.has(step.step_id)&&name==='groups'&&groupPanel)return false;if(auto&& !['enabled','active_source'].includes(name)&&!v.enabled)return false;if(step.step_id==='status_icons'&&name==='warning_limit'&&!v.show_warning)return false;if(name.endsWith('mobile_targets'))return cs.includes('mobile');if(name.endsWith('script_targets'))return cs.includes('script');return true;};
-      if(groupPanel){syncGroupSelection();groupPanel.hidden=!v.enabled;groupPanel.style.display=v.enabled?'grid':'none';}const deletionField=({favorite_delete:'favorites',image_delete:'image',reminder_delete:'reminder',rule_remove:'rule'})[step.step_id];if(deletionField){const b=state.custom?.querySelector('[data-ail-action=primary]');if(b){const value=v[deletionField];b.disabled=Array.isArray(value)?!value.length:!value||value==='__none__';}}for(const n of fields()){const name=n.name||n.schema?.name;if(name)visible(name,show(name));}for(const r of replacements){r.n.style.display='none';r.draw(v[r.name],show(r.name));}for(const r of enhanced){r.n.style.display='none';r.draw(v[r.name],show(r.name),v);}
-      if(warning){const unit=v.warning_unit||'count',amount=v.warning_amount??4;const amountField=field('warning_amount');if(amountField)amountField.label=unit==='count'?(english?'Remaining collections:':'Anzahl verbleibender Abholungen:'):(english?'Warning before last collection:':'Warnung vor letztem Abfuhrtermin:');const text=v.warning_inherit===true?(english?'Global monitoring settings are used.':'Die globalen Überwachungseinstellungen werden verwendet.'):!on?'':unit==='count'?(english?(Number(amount)===1?'Warn when at most 1 collection remains.':`Warn when ${amount} or fewer collections remain.`):(Number(amount)===1?'Warnung, sobald höchstens 1 Abholung aussteht.':`Warnung, sobald ${amount} oder weniger Abholungen ausstehen.`)):(english?`Warning ${amount} ${Number(amount)===1?unit.replace(/s$/,''):unit} before the last collection.`:`Warnung ${amount} ${unit==='days'?(Number(amount)===1?'Tag':'Tage'):unit==='weeks'?(Number(amount)===1?'Woche':'Wochen'):(Number(amount)===1?'Monat':'Monate')} vor dem letzten Abfuhrtermin.`);if(summary.textContent!==text)summary.textContent=text;}
-      syncConfirmation(state,step.step_id,v,CONFIRMATIONS[step.step_id]?.[english?1:0]);if(step.step_id==='history_view'){const b=state.custom?.querySelector('[data-ail-action=primary]');if(b){b.hidden=!v.close_occurrence;b.textContent=english?'Next':'Weiter';}}if(step.step_id==='type_detail'){for(const k of ['mode','control_confirm','control_missed','control_undo']){const n=field(k);if(n){n.style.marginBlockStart='0px';n.style.marginBlockEnd='0';n.style.paddingBlock='0';const root=n.shadowRoot?.querySelector('ha-selector-select')?.shadowRoot||n.shadowRoot;if(root&&!root.querySelector('[data-ail-compact]')){const st=doc.createElement('style');st.dataset.ailCompact='1';st.textContent='ha-radio,ha-formfield,ha-checkbox,ha-md-radio {margin-block:0!important;padding-block:0!important;min-height:44px} .radio-group,.options,.mdc-form-field{gap:4px!important}ha-formfield,ha-md-radio{--mdc-touch-target-size:44px;--mdc-radio-state-layer-size:44px}';root.append(st);}}}for(const k of ['control_confirm','control_missed']){const n=field(k);if(n){n.style.opacity=v.control_undo?'0.45':'';n.style.pointerEvents=v.control_undo?'none':'';n.disabled=!!v.control_undo;if(v.control_undo&&v[k])setField(k,false);}}}if(step.step_id==='manual_detail'&&v.reminder_enabled){const n=Number(v.lead??1);const msg=english?`Reminder ${n} day(s) before at ${(v.time||'18:00').slice(0,5)}.`:`Erinnerung ${n===0?'am Abholtag':n===1?'einen Tag vor der Abholung':n+' Tage vor der Abholung'} um ${(v.time||'18:00').slice(0,5)} Uhr.`;if(summary.textContent!==msg)summary.textContent=msg;}if(step.step_id==='manual_detail'&&!v.reminder_enabled&&summary.textContent)summary.textContent='';if(step.step_id==='auto_update'&&field('interval')){const fmt=x=>{const [m,d]=String(x||'01-01').split('-').map(Number);return english?`${monthName(m)} ${d}`:`${d}. ${monthName(m)}`;};const txt=v.enabled?(v.seasonal?(english?`Automatic check annually from ${fmt(v.season_start)} to ${fmt(v.season_end)}.`:`Die automatische Prüfung erfolgt jährlich vom ${fmt(v.season_start)} bis zum ${fmt(v.season_end)}.`):(english?`Regular check every ${v.interval||24} hours.`:`Reguläre Prüfung alle ${v.interval||24} Stunden.`)):'';if(summary.textContent!==txt)summary.textContent=txt;}if(step.step_id==='auto_update'&&field('end_days')){const fieldEnd=field('end_days');if(fieldEnd){const inp=fieldEnd.shadowRoot?.querySelector('ha-selector-number');if(inp&&inp.selector?.number)inp.selector={number:{...inp.selector.number,mode:'box'}};}const day=Number(v.end_days??7),year=Number(step.description_placeholders?.deadline_year);const valid=Number.isInteger(day)&&day>=1&&day<=31&&Number.isInteger(year)&&year>0;const date=valid?`${String(day).padStart(2,'0')}.01.${year}`:'';const text=v.enabled&&valid?(english?`Automatic checks end by ${date}.`:`Automatische Prüfung endet spätestens am ${date}.`):'';summary.hidden=!text;if(summary.textContent!==text)summary.textContent=text;}if(colorPreview)colorPreview.draw(v.color,v);if(imageButton)visible('change_image',false);if(!field('end_days'))summary.hidden=!summary.textContent;
+      if(step.step_id==='types_reset'){
+        const allowed=multis.find(s=>s.name==='types')?.selector.select.options;
+        const valid=Array.isArray(v.types)&&v.types.some(k=>!allowed||allowed.some(o=>(o.value??o)===k));
+        if(!valid){
+          v.types=[];
+          if(v.fields?.length){v.fields=[];setField('fields',[]);}
+        }
+      }
+      const show=name=>{if(step.step_id==='types_reset'&&name==='fields')return !!v.types.length;if(warning&&name==='warning_inherit')return true;if(warning&&v.warning_inherit===true)return false;if(step.step_id==='dashboard_view'&&state.appearance&&['size','position_small','position_standard','position_large','image_position'].includes(name))return false;if(step.step_id==='dashboard_compact'&&name==='sort_direction')return v.sort!=='custom';if(step.step_id==='dashboard_compact'&&name==='order')return v.sort==='custom';if(step.step_id==='rules_group'&&name==='assignment_action'&&v.assignment_entry==='__add__')return false;if(warning&&name==='warning_weekday'&&v.warning_repeat!=='weekly')return false;if(warning&&name==='warning_monthday'&&v.warning_repeat!=='monthly')return false;if(step.step_id==='auto_update'&&['season_start','season_end','season_interval'].includes(name)&&!v.seasonal)return false;if(step.step_id==='manual_detail'&&name==='area_id'&&!v.assign_area)return false;if(groupPanel?.dataset.central==='1'&&['active_source','enabled'].includes(name))return false;if(step.step_id==='manual_detail'&&['lead','time','reminder_text'].includes(name)&&!v.reminder_enabled)return false;if(warning&&name!=='warning_enabled'&&!on)return false;if(SWITCH_STEPS.has(step.step_id)&&name==='groups'&&groupPanel)return false;if(auto&&groupPanel?.dataset.central!=='1'&&!['enabled','active_source'].includes(name)&&!v.enabled&&!(step.step_id==='auto_update'&&step.description_placeholders?.area_url_enabled==='1'))return false;if(step.step_id==='status_icons'&&name==='warning_limit'&&!v.show_warning)return false;if(name.endsWith('mobile_targets'))return cs.includes('mobile');if(name.endsWith('script_targets'))return cs.includes('script');return true;};
+      if(groupPanel){syncGroupSelection();groupPanel.hidden=groupPanel.dataset.central!=='1'&&!v.enabled;groupPanel.style.display=groupPanel.hidden?'none':'grid';}const deletionField=({source_delete:'source_id',favorite_delete:'favorites',image_delete:'image',reminder_delete:'reminder',rule_remove:'rule'})[step.step_id];if(deletionField){const b=state.custom?.querySelector('[data-ail-action=primary]');if(b){const value=v[deletionField];b.disabled=Array.isArray(value)?!value.length:!value||value==='__none__';}}for(const n of fields()){const name=n.name||n.schema?.name;if(name)visible(name,show(name));}for(const r of replacements){r.n.style.display='none';
+        if(step.step_id==='types_reset'&&r.name==='fields'){
+          if(!show(r.name)){r.wrap.remove();r.draw([],false);continue;}
+          if(!r.wrap.isConnected)r.n.after(r.wrap);
+          r.wrap.style.marginTop='16px';
+        }
+        r.draw(v[r.name],show(r.name));}for(const r of enhanced){r.n.style.display='none';r.draw(v[r.name],show(r.name),v);}
+      if(warning){const unit=v.warning_unit||'count',amount=v.warning_amount??4;const amountField=field('warning_amount');if(amountField)amountField.label=unit==='count'?(english?'Remaining collections:':'Anzahl verbleibender Abholungen:'):(english?'Warning before last collection:':'Warnung vor letztem Abfuhrtermin:');const text=v.warning_inherit===true?'':!on?'':unit==='count'?(english?(Number(amount)===1?'Warn when at most 1 collection remains.':`Warn when ${amount} or fewer collections remain.`):(Number(amount)===1?'Warnung, sobald höchstens 1 Abholung aussteht.':`Warnung, sobald ${amount} oder weniger Abholungen ausstehen.`)):(english?`Warning ${amount} ${Number(amount)===1?unit.replace(/s$/,''):unit} before the last collection.`:`Warnung ${amount} ${unit==='days'?(Number(amount)===1?'Tag':'Tage'):unit==='weeks'?(Number(amount)===1?'Woche':'Wochen'):(Number(amount)===1?'Monat':'Monate')} vor dem letzten Abfuhrtermin.`);if(summary.textContent!==text)summary.textContent=text;summary.style.display=text?'':'none';}
+      syncConfirmation(state,step.step_id,v,CONFIRMATIONS[step.step_id]?.[english?1:0]);if(step.step_id==='history_view'){const b=state.custom?.querySelector('[data-ail-action=primary]');if(b){b.hidden=!v.close_occurrence;b.textContent=english?'Next':'Weiter';}}if(step.step_id==='type_detail'){for(const k of ['mode','control_confirm','control_missed','control_undo']){const n=field(k);if(n){n.style.marginBlockStart='0px';n.style.marginBlockEnd='0';n.style.paddingBlock='0';const root=n.shadowRoot?.querySelector('ha-selector-select')?.shadowRoot||n.shadowRoot;if(root&&!root.querySelector('[data-ail-compact]')){const st=doc.createElement('style');st.dataset.ailCompact='1';st.textContent='ha-radio,ha-formfield,ha-checkbox,ha-md-radio {margin-block:0!important;padding-block:0!important;min-height:44px} .radio-group,.options,.mdc-form-field{gap:4px!important}ha-formfield,ha-md-radio{--mdc-touch-target-size:44px;--mdc-radio-state-layer-size:44px}';root.append(st);}}}for(const k of ['control_confirm','control_missed']){const n=field(k);if(n){n.style.opacity=v.control_undo?'0.45':'';n.style.pointerEvents=v.control_undo?'none':'';n.disabled=!!v.control_undo;if(v.control_undo&&v[k])setField(k,false);}}}if(step.step_id==='manual_detail'&&v.reminder_enabled){const n=Number(v.lead??1);const msg=english?`Reminder ${n} day(s) before at ${(v.time||'18:00').slice(0,5)}.`:`Erinnerung ${n===0?'am Abholtag':n===1?'einen Tag vor der Abholung':n+' Tage vor der Abholung'} um ${(v.time||'18:00').slice(0,5)} Uhr.`;if(summary.textContent!==msg)summary.textContent=msg;}if(step.step_id==='manual_detail'&&!v.reminder_enabled&&summary.textContent)summary.textContent='';if(step.step_id==='auto_update'&&field('interval')){const fmt=x=>{const [m,d]=String(x||'01-01').split('-').map(Number);return english?`${monthName(m)} ${d}`:`${d}. ${monthName(m)}`;};const txt=v.enabled?(v.seasonal?(english?`Automatic check annually from ${fmt(v.season_start)} to ${fmt(v.season_end)}.`:`Die automatische Prüfung erfolgt jährlich vom ${fmt(v.season_start)} bis zum ${fmt(v.season_end)}.`):(english?`Regular check every ${v.interval||24} hours.`:`Reguläre Prüfung alle ${v.interval||24} Stunden.`)):'';if(summary.textContent!==txt)summary.textContent=txt;}if(step.step_id==='auto_update'&&field('end_days')){const fieldEnd=field('end_days');if(fieldEnd){const inp=fieldEnd.shadowRoot?.querySelector('ha-selector-number');if(inp&&inp.selector?.number)inp.selector={number:{...inp.selector.number,mode:'box'}};}const day=Number(v.end_days??7),year=Number(step.description_placeholders?.deadline_year);const valid=Number.isInteger(day)&&day>=1&&day<=31&&Number.isInteger(year)&&year>0;const date=valid?`${String(day).padStart(2,'0')}.01.${year}`:'';const text=v.enabled&&valid?(english?`Automatic checks end by ${date}.`:`Automatische Prüfung endet spätestens am ${date}.`):'';summary.hidden=!text;if(summary.textContent!==text)summary.textContent=text;summary.style.display=text?'':'none';}if(colorPreview)colorPreview.draw(v.color,v);if(imageButton)visible('change_image',false);if(!field('end_days'))summary.hidden=!summary.textContent;
     };
-    cleanupExtra=()=>{for(const [n,v,p] of spacing){if(v)n.style.setProperty('margin-block-start',v,p);else n.style.removeProperty('margin-block-start');}groupCleanup();assignmentHeader?.remove();statusHelp?.remove();backupInfo?.remove();summary.remove();for(const r of enhanced)r.wrap.remove();for(const r of replacements){r.wrap.remove();r.n.style.display=r.old;}for(const [n,display] of hidden)n.style.display=display;for(const r of replacements)r.n.style.display=r.old;colorPreview?.cleanup();imageButton?.remove();};
+    cleanupExtra=()=>{for(const [n,v,p] of spacing){if(v)n.style.setProperty('margin-block-start',v,p);else n.style.removeProperty('margin-block-start');}groupCleanup();assignmentHeader?.restoreDescription?.();assignmentHeader?.remove();statusHelp?.remove();backupInfo?.remove();summary.remove();for(const r of enhanced)r.wrap.remove();for(const r of replacements){r.wrap.remove();r.n.style.display=r.old;}for(const [n,display] of hidden)n.style.display=display;for(const r of replacements)r.n.style.display=r.old;colorPreview?.cleanup();imageButton?.remove();};
   }else{
     const label=doc.createElement('div');label.textContent=english?'Live preview' :'Live-Vorschau';label.style.cssText='font-weight:600;margin:0 0 8px;';box.append(label);
     let card,last='';const render=()=>{if(!box.isConnected||!customElements.get('abfuhrinfolokal-minimal'))return;if(!card){card=doc.createElement('abfuhrinfolokal-minimal');box.append(card);}
       const v=values(),key=JSON.stringify(v);if(key===last)return;last=key;const day=v.pulse_when==='tomorrow'?1:0;const row={type:'gelbe_tonne',name:english?'Recycling packaging':'Gelbe Tonne',date:sampleDate(day),days:day,text:day?(english?'Tomorrow':'Morgen'):(english?'Today':'Heute'),color:'#FFD700'};
-      card.setConfig({...v,use_global:false,show_actions:false});card.hass={locale:{language:english?'en':'de'},states:{'sensor.ail_preview':{state:String(day),attributes:{abfuhrinfolokal:true,next:[row],rows:[row],upcoming:[row]}}}};};
+      let format={};try{format=JSON.parse(step.description_placeholders?.card_format||'{}');}catch{}card.setConfig({...format,...v,use_global:false,show_actions:false});card.hass={locale:{language:english?'en':'de'},states:{'sensor.ail_preview':{state:String(day),attributes:{abfuhrinfolokal:true,next:[row],rows:[row],upcoming:[row]}}}};};
     sync=()=>{const v=values();for(const n of fields())if(String(n.name||n.schema?.name||'').startsWith('pulse_'))n.style.display=v.pulse?'':'none';box.style.display=v.pulse?'':'none';render();};
     const pulseField=field('pulse'),oldGap=pulseField?.style.getPropertyValue('margin-block-start')||'',oldPriority=pulseField?.style.getPropertyPriority('margin-block-start')||'';pulseField?.style.setProperty('margin-block-start',`${-FORM_GAP*0.6}px`,'important');(pulseField||haForm).after(box);if(!customElements.get('abfuhrinfolokal-minimal')){const url=new URL('./cards.js',import.meta.url);url.search=new URL(import.meta.url).search;cardModule ||= import(url.href);cardModule.then(sync).catch(()=>{});}
     cleanupExtra=()=>{if(oldGap)pulseField?.style.setProperty('margin-block-start',oldGap,oldPriority);else pulseField?.style.removeProperty('margin-block-start');for(const n of fields())if(String(n.name||n.schema?.name||'').startsWith('pulse_'))n.style.display='';};
@@ -597,6 +656,37 @@ export function decorateExtras(dialog,state,root,step){
 
 // BEGIN CONTEXT HELP (local, bilingual, no network requests)
 const helpText = {
+  "data_sources": [
+    "Hier kannst Du Quellen umbenennen oder einzeln löschen.",
+    "Rename or delete individual sources here."
+  ],
+  "source_delete": [
+    "Wähle eine importierte Kalenderdatei oder einen URL-Kalender. Lokale Home-Assistant-Kalender sind geschützt.",
+    "Choose an imported file or URL calendar. Local Home Assistant calendars are protected."
+  ],
+  "source_delete_confirm": [
+    "Prüfe den Namen. Mit der Checkbox und „Löschen“ bestätigst Du die Löschung. Die zentrale Liste wird neu aufgebaut. Gemeinsam genutzte Termine bleiben erhalten.",
+    "Check the name, tick the box and select Delete. The central list is rebuilt and shared dates are retained."
+  ],
+  "source_delete_empty": [
+    "Es gibt keine importierten Kalenderdateien oder URL-Kalender zum Löschen.",
+    "There are no imported calendar files or URL calendars to delete."
+  ],
+  "backups": [
+    "Erstelle eine lokale Sicherung, stelle Daten wieder her oder lösche manuelle Sicherungen.",
+    "Create a local backup, restore data or delete manual backups."
+  ],
+  "backup_delete": [
+    "Wähle eine oder mehrere manuelle Sicherungen aus. Automatische Sicherungen bleiben erhalten.",
+    "Select one or more manual backups. Automatic backups are preserved."
+  ],
+  "backup_delete_confirm": [
+    "Prüfe die Liste und aktiviere die Checkbox. Mit Löschen entfernst Du die ausgewählten Dateien endgültig.",
+    "Review the list and tick the box. Delete permanently removes the selected files."
+  ],
+  "cards_reset": ["Setzt die zentralen Karteneinstellungen zurück und verwirft individuelle Überschreibungen.","Resets central card settings and discards individual overrides."],
+  "source_manage": ["Wähle die Datenquelle aus, deren Namen du ändern möchtest.","Choose the source whose name you want to change."],
+  "source_rename": ["Gib einen individuellen Namen ein oder leere das Feld. Termine und Zuordnungen bleiben unverändert.","Enter a custom name or clear the field. Dates and assignments are unchanged."],
   "source": [
     "Wähle die Herkunft Deiner Abfuhrtermine: HA-Kalender, ICS-Datei oder Internetadresse.",
     "Choose where your collections come from: an HA calendar, ICS file or internet address."
@@ -622,20 +712,20 @@ const helpText = {
     "Match calendar descriptions to your waste types. Review unknown descriptions before importing."
   ],
   "preview": [
-    "Kontrolliere die erkannten Termine und Zuordnungen. Bestätige den Import erst, wenn die Vorschau stimmt.",
-    "Review the recognised dates and mappings. Confirm the import only when the preview is correct."
+    "Kontrolliere die erkannten Termine und Zuordnungen. Wähle einen Bereich, um die Termine direkt zu berücksichtigen. Mit „Keine Zuordnung“ bleibt die Quelle in der zentralen Quellenliste.",
+    "Review the recognised dates and mappings. Choose an area to include dates immediately. No assignment keeps the source in the central source list."
   ],
   "location_file": [
-    "Gib einen lokalen ICS-Dateipfad an, wähle ihn über das Ordnersymbol oder lade eine Datei hoch. Die optionale Löschung betrifft nur eine geeignete lokale Datei nach erfolgreichem Import.",
-    "Enter a local ICS path, choose it with the folder icon, or upload a file. Optional deletion applies only to a suitable local file after successful import."
+    "Gib einen lokalen ICS-Dateipfad an, wähle ihn über das Ordnersymbol oder lade eine Datei hoch. Die optionale Löschung betrifft nur eine geeignete lokale Datei nach erfolgreichem Import. Du kannst jederzeit weitere Kalenderdateien importieren, unabhängig davon, ob noch Abholtermine aus bisherigen Importen ausstehen. Bestehende Abholtermine bleiben erhalten und neue Termine werden ergänzt. Dies gilt auch jahresübergreifend. Ordne die neue Quelle bei Bedarf dem gleichen Abfuhrbereich zu, damit ihre Termine gemeinsam angezeigt werden.",
+    "Enter a local ICS path, choose it with the folder icon, or upload a file. Optional deletion applies only to a suitable local file after successful import. You can import additional calendar files at any time, even if collection dates from earlier imports are still pending. Existing dates are retained and new dates are added, including across calendar years. If needed, assign the new source to the same collection area to view their dates together."
   ],
   "location_calendar": [
-    "Wähle einen vorhandenen Home-Assistant-Kalender mit Abfuhrterminen. Die ursprünglichen Termine bleiben im Kalender.",
-    "Choose an existing Home Assistant calendar containing collection dates. Original events stay in that calendar."
+    "Wähle einen vorhandenen Home-Assistant-Kalender mit Abfuhrterminen. Die ursprünglichen Termine bleiben im Kalender. Ist der Kalender vorübergehend nicht erreichbar, folgen höchstens drei Wiederholungen nach 30, 60 und 120 Sekunden. Danach erfolgt ein erneuter Abruf erst bei einer relevanten Änderung oder zur stündlichen Sicherheitsprüfung. Prüfe bei einer Warnung die Kalenderentität in Home Assistant. Du kannst jederzeit weitere Abholtermine in Deinem eingebundenen lokalen Kalender ergänzen, auch für kommende Jahre. AbfuhrInfoLokal berücksichtigt diese automatisch. Eine manuelle Umstellung zum Jahreswechsel ist nicht erforderlich.",
+    "Choose an existing Home Assistant calendar containing collection dates. Original events stay in that calendar. If the calendar becomes unavailable, up to three retries follow after 30, 60 and 120 seconds. After that, the next read takes place on a relevant change or during the hourly safety check. If a warning appears, check the calendar entity in Home Assistant. You can add more collection dates to your connected local calendar at any time, including dates for future years. AbfuhrInfoLokal processes them automatically. No manual year-end change is necessary."
   ],
   "location_url": [
-    "Wähle einen Favoriten oder gib eine Kalenderadresse ein und prüfe sie. Die freiwillige URL-Freigabe ist unabhängig vom Import. Ist ein geeigneter lokaler Zielkalender vorhanden, kannst Du auch dorthin importieren.",
-    "Choose a favourite or enter a calendar URL and check it. Voluntary URL sharing is independent of importing. If a suitable local target calendar exists, you can import into it too."
+    "Wähle einen Favoriten oder gib eine Kalenderadresse ein und prüfe sie. Die freiwillige URL-Freigabe ist unabhängig vom Import. Ist ein geeigneter lokaler Zielkalender vorhanden, kannst Du auch dorthin importieren. Du kannst jederzeit weitere URL-Kalender importieren, unabhängig davon, ob noch Abholtermine aus bisherigen Importen ausstehen. Bestehende Abholtermine bleiben erhalten und neue Termine werden ergänzt. Dies gilt auch jahresübergreifend. Ordne die neue Quelle bei Bedarf dem gleichen Abfuhrbereich zu, damit ihre Termine gemeinsam angezeigt werden.",
+    "Choose a favourite or enter a calendar URL and check it. Voluntary URL sharing is independent of importing. If a suitable local target calendar exists, you can import into it too. You can import additional URL calendars at any time, even if collection dates from earlier imports are still pending. Existing dates are retained and new dates are added, including across calendar years. If needed, assign the new source to the same collection area to view their dates together."
   ],
   "favorite_import_name": [
     "Gib dem Favoriten einen Namen, unter dem Du die Kalenderadresse später wiederfindest.",
@@ -774,8 +864,8 @@ const helpText = {
     "Set images, actions and dates for the minimal card. Pulsing highlights today's or tomorrow's collections; adjust speed, intensity and colour."
   ],
   "dashboard_compact": [
-    "Wähle Bilder, Datum, Hervorhebung und Sortierung. Entscheide, ob Abfallarten ohne bekannten Termin angezeigt werden.",
-    "Choose images, dates, highlighting and sort order. Decide whether to display waste types with unknown dates."
+    "„Nächste Abholung hervorheben“ ist standardmäßig und nach dem Kartenreset aus. Bei Bedarf kannst Du die früheste sichtbare Abholung hervorheben. Wähle Bilder, Datum und Sortierung. Entscheide, ob Abfallarten ohne bekannten Termin angezeigt werden.",
+    "Highlight next collection is off by default and after a card reset. Enable it to highlight the earliest visible collection. Choose images, dates and sort order. Decide whether to display waste types with unknown dates."
   ],
   "dashboard_preview": [
     "Wähle den Vorschauzeitraum, Datum, verbleibende Tage und Monatsgruppierung. Bilder und Aktionen sind optional.",
@@ -790,8 +880,8 @@ const helpText = {
     "Import calendars and manage sources, favourites and automatic updates."
   ],
   "source_active": [
-    "Wähle die gleichzeitig aktiven Quellen. Lege bei Bedarf Bereiche und den automatischen Quellenwechsel fest.",
-    "Choose sources active at the same time. Configure areas and automatic source switching if needed."
+    "Fasse die Kalender desselben Abfuhrbereichs zu einem zentralen Abfuhrkalender zusammen. Die Terminliste ist unabhängig von der Reihenfolge; die interne Quellenverwaltung erfolgt automatisch.",
+    "Combine calendars in the same collection area into a central waste collection calendar. Dates are independent of selection order; source management is automatic."
   ],
   "reminder_new": [
     "Erstelle eine Erinnerung für ausgewählte Abfallarten oder Bereiche. Lege Vorlauf, Uhrzeit und Benachrichtigungsziele fest.",
@@ -870,8 +960,8 @@ const helpText = {
     "Confirm deletion of the selected favourites. Previously imported calendar data is retained."
   ],
   "auto_update": [
-    "Lege fest, ob URL-Kalender regelmäßig geprüft und neue Kalender automatisch importiert werden. Wähle Prüfintervalle und bei Bedarf einen kürzeren Zeitraum zum Jahreswechsel. Benachrichtigungen sind separat einstellbar.",
-    "Choose whether URL calendars are checked regularly and new calendars imported automatically. Set intervals and optionally a shorter interval around the year change. Configure notifications separately."
+    "Lege fest, ob URL-Kalender regelmäßig geprüft und neue Kalender automatisch importiert werden. Wähle Prüfintervalle und bei Bedarf einen kürzeren Zeitraum zum Jahreswechsel. Benachrichtigungen sind separat einstellbar. Neue Kalender und Abholtermine können ganzjährig erkannt und bei aktivierter automatischer Übernahme importiert werden, sobald sie eindeutig erkannt und zugeordnet sind. Noch ausstehende Abholtermine bleiben erhalten. Die häufigere Prüfung zum Jahreswechsel dient lediglich dazu, neu bereitgestellte Kalender schneller zu erkennen.",
+    "Choose whether URL calendars are checked regularly and new calendars imported automatically. Set intervals and optionally a shorter interval around the year change. Configure notifications separately. New calendars and collection dates can be detected throughout the year and imported when automatic import is enabled and they can be reliably identified and mapped. Pending collection dates are retained. More frequent checks around the year change only help detect newly provided calendars sooner."
   ],
   "types_reset": [
     "Wähle Abfallarten und die zurückzusetzenden Einstellungen. Termine, Historie, Entitäts-IDs und eigene Bilder bleiben erhalten.",
@@ -894,8 +984,8 @@ const helpText = {
     "Choose whether an exhausted active source is replaced by an authorised alternative in the same area. Configure notification targets if needed."
   ],
   "status_icons": [
-    "Wähle Warnsymbol und Schwelle je Abfallart. Das Automatik-Symbol zeigt den Zustand der URL-Aktualisierung an; ein rotes X bedeutet, dass keine passende URL-Quelle vorhanden ist.",
-    "Choose the warning symbol and threshold per waste type. The automatic-update symbol shows URL update status; a red X means no matching URL source is available."
+    "„Uhrsymbol anzeigen“ ist standardmäßig aus. Es zeigt die Uhr bei zukünftigen Abholungen auf allen Karten. Beim Öffnen der Details bleibt nur der gewählte Eintrag bis zum Rand markiert. Wähle Warnsymbol und Schwelle je Abfallart. Die Terminversorgung wird aus dem gesamten Abfuhrbereich berechnet. A zeigt eine verfügbare automatische Fortführung, X eine fehlende Automatik. Tippe auf die Tonne für die aktuell zutreffenden Informationen.",
+    "Show clock icon is off by default. Enable it for future collections on all cards. While details are open, only the selected entry is highlighted to its edges. Choose the warning symbol and threshold per waste type. Coverage is calculated for the entire collection area. A indicates available automatic continuation, X indicates unavailable continuation. Tap the bin for current details."
   ],
   "full_reset": [
     "Diese Aktion setzt sämtliche Integrationsdaten und individuellen Einstellungen zurück. Externe Kalender bleiben unverändert. Eine Sicherung wird vorher erstellt; das Bestätigungswort ist erforderlich.",
@@ -934,8 +1024,8 @@ const helpText = {
     "Confirm deletion of the selected additional collection date."
   ],
   "manual_detail": [
-    "Wähle Abfallart, Datum und Uhrzeit. Ergänze bei Bedarf eine Notiz und eine Erinnerung.",
-    "Choose waste type, date and time. Add a note and reminder if needed."
+    "Wähle Abfallart, Datum und Uhrzeit. Ordne den Termin bei Bedarf einem Abfuhrbereich zu und ergänze Notiz oder Erinnerung.",
+    "Choose waste type, date and time. Assign the date to a collection area if desired and add a note or reminder."
   ],
   "rules_add": [
     "Lege Suchbegriff, Kalenderfeld und passende Abfallart für eine neue Zuordnung fest.",
@@ -946,12 +1036,12 @@ const helpText = {
     "Revoke voluntary URL analysis permissions. Pending submissions are cancelled; previously submitted URLs remain with the recipient."
   ],
   "source_preview": [
-    "Wähle Datenquelle oder Favorit und den Zeitraum, um die verfügbaren Abfuhrtermine zu kontrollieren.",
-    "Choose a source or favourite and a period to review available collection dates."
+    "Wähle den zentralen Abfuhrkalender, einen Bereich oder eine Quelle und den Zeitraum zur Kontrolle.",
+    "Choose the central waste collection calendar, an area or source and a period to review collection dates."
   ],
   "warning_area": [
-    "Wähle globale Einstellungen oder einen einzelnen Datenquellenbereich für die Überwachung.",
-    "Choose global settings or an individual source area for monitoring."
+    "Wähle globale Einstellungen oder einen einzelnen Abfuhrbereich für die Überwachung.",
+    "Choose global settings or an individual collection area for monitoring."
   ],
   "local_file_popup": [
     "Öffne einen Ordner oder gehe mit dem oberen Symbol eine Ebene zurück. Wähle eine ICS-Datei und übernimm sie. Abbrechen lässt den bisherigen Pfad unverändert.",
@@ -962,8 +1052,8 @@ const helpText = {
     "Choose a writable target and the discovered calendars to import. Only missing events are added; existing events are unchanged."
   ],
   "source_calendar": [
-    "Wähle einen vorhandenen Home-Assistant-Kalender mit Abfuhrterminen. Die ursprünglichen Termine bleiben im Kalender.",
-    "Choose an existing Home Assistant calendar containing collection dates. Original events stay in that calendar."
+    "Wähle einen vorhandenen Home-Assistant-Kalender mit Abfuhrterminen. Die ursprünglichen Termine bleiben im Kalender. Ist der Kalender vorübergehend nicht erreichbar, folgen höchstens drei Wiederholungen nach 30, 60 und 120 Sekunden. Danach erfolgt ein erneuter Abruf erst bei einer relevanten Änderung oder zur stündlichen Sicherheitsprüfung. Prüfe bei einer Warnung die Kalenderentität in Home Assistant.",
+    "Choose an existing Home Assistant calendar containing collection dates. Original events stay in that calendar. If the calendar becomes unavailable, up to three retries follow after 30, 60 and 120 seconds. After that, the next read takes place on a relevant change or during the hourly safety check. If a warning appears, check the calendar entity in Home Assistant."
   ],
   "source_file": [
     "Gib einen lokalen ICS-Dateipfad an, wähle ihn über das Ordnersymbol oder lade eine Datei hoch. Die optionale Löschung betrifft nur eine geeignete lokale Datei nach erfolgreichem Import.",
@@ -978,11 +1068,42 @@ const helpText = {
     "Create a reminder for selected waste types or areas. Set lead time, time of day and notification targets."
   ],
   "manual_add": [
-    "Wähle Abfallart, Datum und Uhrzeit. Ergänze bei Bedarf eine Notiz und eine Erinnerung.",
-    "Choose waste type, date and time. Add a note and reminder if needed."
+    "Wähle Abfallart, Datum und Uhrzeit. Ordne den Termin bei Bedarf einem Abfuhrbereich zu und ergänze Notiz oder Erinnerung.",
+    "Choose waste type, date and time. Assign the date to a collection area if desired and add a note or reminder."
   ]
 };
 const helpTitles = {
+  "data_sources": [
+    "Datenquellen verwalten",
+    "Manage data sources"
+  ],
+  "source_delete": [
+    "Datenquelle löschen",
+    "Delete data source"
+  ],
+  "source_delete_confirm": [
+    "Datenquelle löschen",
+    "Delete data source"
+  ],
+  "source_delete_empty": [
+    "Datenquelle löschen",
+    "Delete data source"
+  ],
+  "backups": [
+    "Datensicherung",
+    "Backup"
+  ],
+  "backup_delete": [
+    "Datensicherung löschen",
+    "Delete backup"
+  ],
+  "backup_delete_confirm": [
+    "Löschen bestätigen",
+    "Confirm deletion"
+  ],
+  "cards_reset": ["Karteneinstellungen zurücksetzen","Reset card settings"],
+  "source_manage": ["Datenquelle auswählen","Select data source"],
+  "source_rename": ["Datenquelle umbenennen","Rename data source"],
   "source": [
     "Kalender und Datenquellen",
     "Calendar and data sources"
@@ -1176,8 +1297,8 @@ const helpTitles = {
     "Calendar and data sources"
   ],
   "source_active": [
-    "Aktive Datenquellen auswählen",
-    "Select active data sources"
+    "Abfuhrbereiche verwalten",
+    "Manage collection areas"
   ],
   "reminder_new": [
     "Neue Erinnerung hinzufügen",
@@ -1406,17 +1527,13 @@ const helpMenus = {
     ]
   },
   "history": {
+    "backups": [
+      "Datensicherung",
+      "Backup"
+    ],
     "history_settings": [
       "Abholhistorie",
       "Collection history"
-    ],
-    "backup_create": [
-      "Datensicherung erstellen",
-      "Create backup"
-    ],
-    "backup_restore": [
-      "Datensicherung wiederherstellen",
-      "Restore backup"
     ],
     "types_reset": [
       "Abfallarten zurücksetzen",
@@ -1425,6 +1542,10 @@ const helpMenus = {
     "full_reset": [
       "AbfuhrInfoLokal vollständig zurücksetzen",
       "Reset AbfuhrInfoLokal completely"
+    ],
+    "cards_reset": [
+      "Karteneinstellungen zurücksetzen",
+      "Reset card settings"
     ]
   },
   "waste_menu": {
@@ -1460,6 +1581,10 @@ const helpMenus = {
       "Zentrale Karteneinstellungen",
       "Central card settings"
     ],
+    "status_icons": [
+      "Statussymbole",
+      "Status icons"
+    ],
     "dashboard_minimal": [
       "Minimalansicht",
       "Minimal view"
@@ -1471,10 +1596,6 @@ const helpMenus = {
     "dashboard_preview": [
       "Abfuhrvorschau",
       "Collection preview"
-    ],
-    "status_icons": [
-      "Statussymbole",
-      "Status icons"
     ]
   },
   "history_settings": {
@@ -1509,8 +1630,8 @@ const helpMenus = {
       "Import URL calendar"
     ],
     "source_active": [
-      "Aktive Datenquellen auswählen",
-      "Select active data sources"
+      "Abfuhrbereiche verwalten",
+      "Manage collection areas"
     ],
     "source_preview": [
       "Abfuhrtermine anzeigen",
@@ -1520,10 +1641,6 @@ const helpMenus = {
       "Favoriten verwalten",
       "Manage favourites"
     ],
-    "source_switch": [
-      "Automatischer Datenquellenwechsel",
-      "Automatic source switch"
-    ],
     "analysis_revoke": [
       "URL-Analyse-Freigaben widerrufen",
       "Revoke URL analysis consent"
@@ -1531,6 +1648,10 @@ const helpMenus = {
     "auto_update": [
       "Automatische URL-Kalenderaktualisierung",
       "Automatic URL calendar update"
+    ],
+    "data_sources": [
+      "Datenquellen verwalten",
+      "Manage data sources"
     ]
   },
   "favorites": {
@@ -1556,6 +1677,30 @@ const helpMenus = {
       "Zusätzliche Abholtermine verwalten",
       "Manage additional collections"
     ]
+  },
+  "backups": {
+    "backup_create": [
+      "Datensicherung erstellen",
+      "Create backup"
+    ],
+    "backup_restore": [
+      "Datensicherung wiederherstellen",
+      "Restore backup"
+    ],
+    "backup_delete": [
+      "Datensicherung löschen",
+      "Delete backup"
+    ]
+  },
+  "data_sources": {
+    "source_manage": [
+      "Datenquellen umbenennen",
+      "Rename data sources"
+    ],
+    "source_delete": [
+      "Datenquelle löschen",
+      "Delete data source"
+    ]
   }
 };
 export const HELP_URL = 'https://github.com/Muschelschubser26/HA-Integration-AbfuhrInfoLokal';
@@ -1563,11 +1708,15 @@ export function helpPages(step, english=false) {
   const i=english?1:0, id=step?.step_id;
   if(!helpText[id])return [];
   const visible=(step.menu_options||[]).filter(k=>Object.hasOwn(helpText,k));
+  if(id==='preview' && !step.data_schema?.some?.(f=>f.name==='import_area')){
+    const text=english?'Review the dates and waste types. Confirm to import the calendar.':'Prüfe die Termine und Abfallarten. Bestätige anschließend den Import.';
+    return [{title:helpTitles[id][i],items:[['',text]]}];
+  }
   if(!visible.length)return [{title:helpTitles[id]?.[i]||'',items:[['',helpText[id][i]]]}];
   const groups=id==='source_menu' ? [
     [['Kalender importieren','Import calendars'],['source_calendar','source_file','source_url']],
-    [['Automatische Aktualisierung','Automatic updates'],['auto_update','analysis_revoke','source_switch']],
-    [['Datenquellen verwalten','Manage sources'],['source_active','source_preview','favorites']]
+    [['Automatische Aktualisierung','Automatic updates'],['auto_update','analysis_revoke']],
+    [['Datenquellen und Abfuhrbereiche','Data sources and collection areas'],['data_sources','source_active','source_preview','favorites']]
   ] : Array.from({length:Math.ceil(visible.length/3)},(_,n)=>[[helpTitles[id]?.[0],helpTitles[id]?.[1]],visible.slice(n*3,n*3+3)]);
   return groups.map(([title,keys])=>({title:title[i],items:keys.filter(k=>visible.includes(k)&&helpText[k]).map(k=>[helpMenus[id]?.[k]?.[i]||helpTitles[k]?.[i]||'',helpText[k][i]])})).filter(p=>p.items.length);
 }
@@ -1630,7 +1779,7 @@ function syncNativeButtons(dialog,state,form,nativePrimary){
   const b=state.custom?.querySelector('[data-ail-action=primary]');if(!b)return;
   if(state.inFlight||dialog._loading||dialog._formStepLoading||form?._loading||nativePrimary?.loading){b.disabled=true;return;}
   if(GATED_STEPS.has(state.step?.step_id)||DIRTY_STEPS.has(state.step?.step_id)){if(state.extras)state.extras.sync();else{b.disabled=true;b.style.background='#aaa';}return;}
-  if(state.extras?.addressPayload||state.appearance||['favorite_delete','image_delete','reminder_delete','rule_remove','full_reset'].includes(state.step?.step_id))return;
+  if(state.extras?.addressPayload||state.appearance||['favorite_delete','image_delete','reminder_delete','rule_remove','source_delete','full_reset'].includes(state.step?.step_id))return;
   b.disabled=!!(nativePrimary?.disabled||nativePrimary?.hasAttribute('disabled')||nativePrimary?.getAttribute('aria-disabled')==='true');
   b.style.background=b.disabled?'#808080':'var(--primary-color,#039bc1)';
 }
@@ -1673,7 +1822,7 @@ function decorate(dialog,state) {
   if(policy.primary)add(policy.primary,'primary',()=>{if(DIRTY_STEPS.has(step.step_id)&&JSON.stringify({...form?._stepData,...form?.shadowRoot?.querySelector('ha-form')?.data})===state.initialSettings?.value)return;if(GATED_STEPS.has(step.step_id)&&!confirmationReady(step.step_id,{...form?._stepData,...form?.shadowRoot?.querySelector('ha-form')?.data},CONFIRMATIONS[step.step_id]?.[String(dialog.hass?.locale?.language||dialog.hass?.language||'de').startsWith('en')?1:0]))return;if(state.extras?.addressPayload){navigate('address');return;}if(step.step_id==='dashboard_view'&&state.appearance&&typeof flowConfig?.handleFlowStep==='function'){navigate('appearance');return;}state.extras?.beforeSubmit?.();queueMicrotask(()=>nativePrimary?nativePrimary.click():form.submit());});
   state.native=native;state.nativeDisplay=native?.style.display || '';
   if(native)native.style.display='none';
-  state.custom=footer;host.append(footer);const syncButtons=()=>queueMicrotask(()=>syncNativeButtons(dialog,state,form,nativePrimary));const buttonObserver=new MutationObserver(syncButtons);if(nativePrimary)buttonObserver.observe(nativePrimary,{attributes:true,attributeFilter:['disabled','aria-disabled','loading']});form?.addEventListener('value-changed',syncButtons);state.buttonCleanup=()=>{buttonObserver.disconnect();form?.removeEventListener('value-changed',syncButtons);};decorateMenuSections(root,state);decorateStatus(dialog,state,root,step);decorateOverflow(dialog,state);decorateAppearance(dialog,state,root,step);decorateExtras(dialog,state,root,step);syncButtons();
+  if(step?.step_id==='cards_reset')footer.style.marginTop='40px';state.custom=footer;host.append(footer);const syncButtons=()=>queueMicrotask(()=>syncNativeButtons(dialog,state,form,nativePrimary));const buttonObserver=new MutationObserver(syncButtons);if(nativePrimary)buttonObserver.observe(nativePrimary,{attributes:true,attributeFilter:['disabled','aria-disabled','loading']});form?.addEventListener('value-changed',syncButtons);state.buttonCleanup=()=>{buttonObserver.disconnect();form?.removeEventListener('value-changed',syncButtons);};decorateMenuSections(root,state);decorateStatus(dialog,state,root,step);decorateOverflow(dialog,state);decorateAppearance(dialog,state,root,step);decorateExtras(dialog,state,root,step);syncButtons();
 }
 export function watchFlowDialog(dialog) {
   if(dialog.localName !== 'dialog-data-entry-flow' || states.has(dialog) || !dialog.shadowRoot)return;

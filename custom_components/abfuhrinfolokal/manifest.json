@@ -1,6 +1,9 @@
 {
   "domain": "abfuhrinfolokal",
   "name": "AbfuhrInfoLokal",
+  "after_dependencies": [
+    "lovelace"
+  ],
   "categories": [
     "local_services"
   ],
@@ -22,5 +25,5 @@
   "requirements": [
     "python-dateutil==2.9.0.post0"
   ],
-  "version": "0.1.3"
+  "version": "0.1.5"
 }

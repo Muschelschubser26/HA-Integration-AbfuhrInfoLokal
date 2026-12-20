@@ -36,18 +36,21 @@ def auto_settings(raw):
     if cfg['seasonal'] and cfg['season_interval']>cfg['interval']:raise ValueError('Seasonal interval must not be longer')
     return cfg
 
-def check_due(now,cfg,last):
+def next_check_stamp(now,cfg,last):
+    """Absolute next URL deadline, using the current seasonal policy."""
     c=auto_settings(cfg)
-    if not c['enabled']:return False
     today=now.strftime('%m-%d');a,b=c['season_start'],c['season_end']
     if monthrange(now.year,2)[1]==28:a,b=('02-28' if x=='02-29' else x for x in (a,b))
     season=a<=today<=b if a<=b else today>=a or today<=b
     hours=c['season_interval'] if c['seasonal'] and season else c['interval']
-    if not last:return True
+    if not last:return now.timestamp()
     try:old=datetime.fromisoformat(last)
-    except (ValueError,TypeError):return True
+    except (ValueError,TypeError):return now.timestamp()
     if (old.tzinfo is None)!=(now.tzinfo is None):old=old.replace(tzinfo=now.tzinfo)
-    return now.timestamp()-old.timestamp()>=hours*3600 if now.tzinfo else now-old>=timedelta(hours=hours)
+    return old.timestamp()+hours*3600
+
+def check_due(now,cfg,last):
+    return auto_settings(cfg)['enabled'] and now.timestamp()>=next_check_stamp(now,cfg,last)
 
 def warning_schedule(o):
     return {'warning_time':clock(o.get('warning_time','09:00:00')),'warning_weekday':integer(o.get('warning_weekday',0),0,6),'warning_monthday':integer(o.get('warning_monthday',1),1,31)}

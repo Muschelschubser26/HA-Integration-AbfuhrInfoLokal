@@ -29,7 +29,9 @@ def validate_groups(raw, sources):
         name=group.get("name", "");members=group.get("sources",[]);active=group.get("active");gid=group.get("id")
         if not isinstance(name,str) or not name.strip() or len(name)>100 or not isinstance(gid,str) or not gid or gid in ids:raise ValueError("Invalid group name")
         if not isinstance(members,list) or not members or not all(isinstance(x,str) and x in sources and sources[x].get("location") for x in members) or len(members)!=len(set(members)) or used.intersection(members) or active not in members:raise ValueError("Invalid group members")
-        ids.add(gid);used.update(members);result.append(dict(id=gid,name=name.strip(),sources=members,active=active))
+        extra={k:group[k] for k in ('url_auto','include_manual') if k in group}
+        if any(type(v) is not bool for v in extra.values()):raise ValueError('Invalid area options')
+        ids.add(gid);used.update(members);result.append(dict(id=gid,name=name.strip(),sources=members,active=active,**extra))
     return result
 
 def permitted_sources(options, active):
@@ -58,6 +60,83 @@ async def reserve_warnings(rt, cfg, missing, evaluated):
         except Exception as exc:rt._delivery_warning('source_switch_unavailable',exc)
     if changed:await rt.save()
 
+def read_source(rt, o, key, now, completed=None):
+    """Use exactly the same verified data and history for status and switching."""
+    global_id=active_id(o);h=rt.hass
+    target=project(o,key);target['enabled']=[]
+    _,events,history,_,_,available=rt.physical_context(key)
+    if not available:return None
+    # Only transfer completed occurrences which actually exist in the candidate.
+    # Keep histories isolated between areas and never transfer manual entries.
+    matching = {f"{types[0]}:{e['date']}" for e in events if not e.get('manual_id')
+                for types in [classify(e,target.get('mappings',{}),target.get('rules',[]))] if len(types)==1}
+    overlap = {k:v for k,v in (completed or {}).items() if k in matching and
+               history.get(k,{}).get('status') not in ('confirmed','assumed','closed')}
+    data,updated=model(events,now,target,{**history,**overlap},language(h),allow_assume=True)
+    # Do not switch away from a source whose future titles need assignment.
+    if any(e['date']>=now.date().isoformat() and len(classify(e,target.get('mappings',{}),target.get('rules',[])))!=1 and norm(e['title']) not in target.get('mappings',{}) for e in events):return None
+    closed={k:v for k,v in updated.items() if k in matching and v.get('status') in ('confirmed','assumed','closed')}
+    return data,closed,overlap
+
+
+def candidate_options(rt, o, group, now, current, *, forecast=False):
+    """Return ranked usable reserves. Forecast excludes dates consumed by the old source.
+
+    This is based on currently verified data, never on a URL's configuration alone.
+    The actual switch always rechecks the same sources at execution time.
+    """
+    old=group['active']
+    pending_current=[e for e in current[0]['upcoming'] if e['days']>=0 and not e.get('manual_id')]
+    horizon=max((e['date'] for e in pending_current),default='') if forecast else ''
+    completed=dict(current[1])
+    if forecast:
+        # Forecast consumption of the existing schedule, not a persisted confirmation.
+        completed.update({e['id']:{'status':'closed','date':e['date']} for e in pending_current})
+    candidates=[]
+    for key in group['sources']:
+        if key==old:continue
+        try:data=read_source(rt,o,key,now,completed)
+        except Exception:continue
+        if data is None:continue
+        pending=[e for e in data[0]['upcoming'] if e['days']>=0 and not e.get('manual_id') and e['date']>=horizon]
+        if pending:
+            candidates.append((pending[0]['date'],-int(pending[-1]['date'].replace('-','')),-len(pending),key,data[2],pending))
+    return sorted(candidates,key=lambda x:x[:4])
+
+
+def switch_statuses(rt, o, now):
+    """Per active area and waste type: a forecast of the actual switch decision.
+
+    None means this area is not using source-switch automation; independent URL
+    update status remains available to the cards. Never report an unread reserve
+    or a different area's calendar as ready.
+    """
+    cfg=switch_settings(o)
+    if not cfg['enabled']:return {}
+    try:groups=validate_groups(cfg.get('groups',[]),o['sources'])
+    except (ValueError,TypeError):return {key:('unavailable',set()) for key in active_ids(o)}
+    result={}
+    for group in groups:
+        old=group['active']
+        for key in group['sources']:
+            if key!=old:result[key]=('inactive',set())
+        if 'active_source_ids' in o and old not in active_ids(o):
+            result[old]=('inactive',set());continue
+        try:current=read_source(rt,o,old,now)
+        except Exception:current=None
+        if current is None:
+            result[old]=('unavailable',set());continue
+        candidates=candidate_options(rt,o,group,now,current,forecast=True)
+        result[old]=('ready',{e['type'] for candidate in candidates for e in candidate[5]}) if candidates else ('no_reserve',set())
+    for key in active_ids(o):result.setdefault(key,('no_group',set()))
+    return result
+
+
+def type_switch_status(status, types, kind):
+    """A reserve for paper is not a verified reserve for residual waste."""
+    return 'missing_type' if status=='ready' and kind not in types else status
+
+
 async def check_switch(rt,now):
     """Evaluate each explicitly configured area independently. Never infer equivalence."""
     opts=rt.options;cfg=switch_settings(opts)
@@ -70,53 +149,23 @@ async def check_switch(rt,now):
     except (ValueError,TypeError):return False
     changes=[];missing={};evaluated=set()
     transferred={}
-    async def read(key, completed=None):
-        target=project(o,key);target['enabled']=[]
-        if key==global_id:
-            if not rt.available:return None
-            events=rt.events;history=rt.history
-        elif target['source']=='calendar':
-            if not getattr(rt,'passive_available',{}).get(key,False):return None
-            events=rt.calendar_cache.get(target['location'],[])
-            history=getattr(rt,'source_states',{}).get(key,{}).get('history',{})
-        else:
-            events=target.get('snapshot',[]);history=getattr(rt,'source_states',{}).get(key,{}).get('history',{})
-        # Only transfer completed occurrences which actually exist in the candidate.
-        # Keep histories isolated between areas and never transfer manual entries.
-        matching = {f"{types[0]}:{e['date']}" for e in events if not e.get('manual_id')
-                    for types in [classify(e,target.get('mappings',{}),target.get('rules',[]))] if len(types)==1}
-        overlap = {k:v for k,v in (completed or {}).items() if k in matching and
-                   history.get(k,{}).get('status') not in ('confirmed','assumed','closed')}
-        data,updated=model(events,now,target,{**history,**overlap},language(h),allow_assume=True)
-        # Do not switch away from a source whose future titles need assignment.
-        if any(e['date']>=now.date().isoformat() and len(classify(e,target.get('mappings',{}),target.get('rules',[])))!=1 and norm(e['title']) not in target.get('mappings',{}) for e in events):return None
-        closed={k:v for k,v in updated.items() if k in matching and v.get('status') in ('confirmed','assumed','closed')}
-        return data,closed,overlap
     for g in groups:
         old=g['active']
         if 'active_source_ids' in o and old not in active_ids(o):continue
-        try:current=await read(old)
+        try:current=read_source(rt,o,old,now)
         except Exception:continue
         if current is None:continue
         evaluated.add(g['id'])
-        if any(not e.get('manual_id') for e in current[0]['upcoming']):continue
-        candidates=[]
-        for key in g['sources']:
-            if key==old:continue
-            try:data=await read(key,current[1])
-            except Exception:continue
-            if data is None:continue
-            pending=[e for e in data[0]['upcoming'] if e['days']>=0 and not e.get('manual_id')]
-            if pending:
-                candidates.append((pending[0]['date'],-int(pending[-1]['date'].replace('-','')),-len(pending),key,data[2]))
+        if any(e['days']>=0 and not e.get('manual_id') for e in current[0]['upcoming']):continue
+        candidates=candidate_options(rt,o,g,now,current)
         if not candidates:missing[g['id']]=(old,g['name']);continue
-        day,_,negative_count,key,overlap=min(candidates,key=lambda x:x[:4]);g['active']=key;changes.append((g['id'],g['name'],old,key,day,-negative_count));transferred[key]=overlap
+        day,_,negative_count,key,overlap,_=candidates[0];g['active']=key;changes.append((g['id'],g['name'],old,key,day,-negative_count));transferred[key]=overlap
     # An active source without a configured area must not silently switch or lose its warning.
     grouped={k for g in groups for k in g['sources']}
     labels=source_labels(o,language(h),lambda loc:calendar_display_name(h,loc))
     for sid in active_ids(o):
         if sid in grouped:continue
-        try:current=await read(sid)
+        try:current=read_source(rt,o,sid,now)
         except Exception:continue
         if current is None:continue
         gid='source_'+sid;evaluated.add(gid)
@@ -128,7 +177,7 @@ async def check_switch(rt,now):
     if not changes:return False
     if (dict(rt.entry.data)|dict(rt.entry.options))!=opts:return False
     backup=Backup(data_path(h,'backups',rt.entry.entry_id,'before_source_switch.json'),data_path(h,'images'),data_path(h,'calendars'))
-    await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),'history':rt.history,'sent':rt.sent,'warnings':rt.warnings,'auto_check':rt.auto_check,'source_states':getattr(rt,'source_states',{}),'manual_history':getattr(rt,'manual_history',{}),'manual_sent':getattr(rt,'manual_sent',{}),'calendar_cache':rt.calendar_cache,'date':now.isoformat()})
+    await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),'history':rt.history,'sent':rt.sent,'warnings':rt.warnings,'auto_check':rt.auto_check,'source_states':getattr(rt,'source_states',{}),'manual_history':getattr(rt,'manual_history',{}),'manual_sent':getattr(rt,'manual_sent',{}),'history_observed':getattr(rt,'_extra_state',{}).get('history_observed',{}),'calendar_cache':rt.calendar_cache,'date':now.isoformat()})
     if (dict(rt.entry.data)|dict(rt.entry.options))!=opts:return False
     # Persist matching completed statuses before activating the replacement, so a
     # confirmed same-day duplicate cannot reappear after reload. Roll back on save failure.

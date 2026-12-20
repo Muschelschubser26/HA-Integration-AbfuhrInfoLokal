@@ -127,7 +127,7 @@ def manual_backups(folder, entry_id, images, calendars):
     """Return metadata for validated owned backups, without retaining every payload."""
     records = {}
     for path in Path(folder).glob('AbfuhrInfoLokal-Backup-*.json'):
-        if not _MANUAL_NAME.fullmatch(path.name) or path.is_symlink():
+        if not _MANUAL_NAME.fullmatch(path.name) or path.is_symlink() or not path.is_file():
             continue
         try:
             record = Backup(path, images, calendars).load()
@@ -149,3 +149,49 @@ def backup_date(record, lang):
     except (ValueError, TypeError, KeyError):
         return '–'
     return date.strftime('%d.%m.%Y, %H:%M Uhr' if lang == 'de' else '%Y-%m-%d, %H:%M')
+
+def deletion_candidates(folder, entry_id, images, calendars):
+    """Bind the displayed choice to an owned daily backup, including its content."""
+    folder = Path(folder)
+    if folder.is_symlink() or folder.parent.is_symlink():
+        raise ValueError('Unsafe backup directory')
+    records = manual_backups(folder, entry_id, images, calendars)
+    for key, record in records.items():
+        path = folder / key.removeprefix('manual:')
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Backup changed')
+        record['digest'] = sha256(path.read_bytes()).hexdigest()
+    return records
+
+
+@coordinated
+def delete_manual_backups(folder, entry_id, images, calendars, selected):
+    """Validate the entire selection before moving any file out of circulation."""
+    with _MANUAL_LOCK:
+        current = deletion_candidates(folder, entry_id, images, calendars)
+        if not selected or any(k not in current or current[k] != v for k,v in selected.items()):
+            raise ValueError('Selection expired')
+        from uuid import uuid4
+        staged = []
+        try:
+            for key, record in selected.items():
+                path = Path(folder) / key.removeprefix('manual:')
+                temporary = path.with_name('.delete-' + uuid4().hex + '-' + path.name)
+                path.rename(temporary)
+                staged.append((path, temporary))
+                if (temporary.is_symlink() or sha256(temporary.read_bytes()).hexdigest() != record['digest']
+                        or Backup(temporary, images, calendars).load().get('backup_owner') != entry_id):
+                    raise ValueError('Backup changed')
+        except Exception:
+            for path, temporary in reversed(staged):
+                if not path.exists() and not path.is_symlink():
+                    temporary.rename(path)
+            raise
+        try:
+            for _, temporary in staged:
+                temporary.unlink()
+        finally:
+            # Keep any files that could not be removed visible to the owner.
+            for path, temporary in staged:
+                if temporary.exists() and not path.exists() and not path.is_symlink():
+                    temporary.rename(path)

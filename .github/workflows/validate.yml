@@ -4,7 +4,16 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      extended_tests:
+        description: 'Run the additional schema regression (only with explicit approval)'
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      extended_tests:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -13,11 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - schema: voluptuous
-            package: voluptuous==0.16.0
-          - schema: probatio
-            package: probatio==0.13.0
+        schema: ${{ fromJSON(inputs.extended_tests && '["voluptuous","probatio"]' || '["voluptuous"]') }}
     env:
       AIL_SCHEMA_LIBRARY: ${{ matrix.schema }}
     steps:
@@ -28,9 +33,18 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: pip install pytest "${{ matrix.package }}" Pillow python-dateutil==2.9.0.post0 PyYAML playwright aiohttp PyMuPDF reportlab
+      - name: Install standard regression dependencies
+        run: |
+          set -euo pipefail
+          case "$AIL_SCHEMA_LIBRARY" in
+            voluptuous) schema=voluptuous==0.16.0 ;;
+            probatio) schema=probatio==0.13.0 ;;
+            *) exit 1 ;;
+          esac
+          pip install pytest "$schema" Pillow python-dateutil==2.9.0.post0 PyYAML playwright aiohttp PyMuPDF reportlab
       - run: python -m playwright install --with-deps chromium
       - run: |
+          set -euo pipefail
           python -m compileall -q custom_components scripts
           python scripts/sync_ui_buttons.py --check
           python -m zipfile -e Tests/Regressionstests.zip "$RUNNER_TEMP/abfuhr-tests"

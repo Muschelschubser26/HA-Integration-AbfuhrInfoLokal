@@ -9,13 +9,13 @@ from .data_paths import data_path, relocate_options, relocate_calendar
 from .confirmations import CONFIRMATIONS, confirmed, presentation
 from .migrations import upgrade, entry_options, backup_payload
 from .source import load, error_detail, download
-from .local_storage import Backup, manual_backup_path, write_manual_backup, manual_backups, backup_timestamp, backup_date, read_upload, persist_calendar, clear_managed_files
+from .local_storage import deletion_candidates, delete_manual_backups, Backup, manual_backup_path, write_manual_backup, manual_backups, backup_timestamp, backup_date, read_upload, persist_calendar, clear_managed_files
 from .engine import CATALOG, classify, norm, ordered_waste_names, waste_group, remaining_counts
 from .i18n import language, tr
 from .navigation import install_navigation
 from .settings import PULSE_CHOICES, dashboard_defaults, reminders, new_reminder, normalized_types, image_url, warning_settings, channels, reset_types, controls, card_controls, status_settings, PREVIEW_PERIODS, ALL_AREAS, WARNING_FIELDS, notification_areas, warning_profile
 from .images import save_image,remove_image,standard_images,catalog_metadata
-from .sources import calendar_display_name, migrate, project, commit_source, future, combine, importable, KINDS, active_id, active_ids, select_active, find_source, source_kind, source_labels
+from .sources import calendar_display_name, migrate, project, commit_source, future, combine, importable, KINDS, active_id, active_ids, select_active, find_source, source_kind, source_labels, shared_mappings
 from .calendar_discovery import same_calendar
 from .url_analysis import CONSENT, EVENTS, set_consent, recognition
 from .schedule_rules import POSITIONS,SIZES,INTERVALS,auto_settings,warning_schedule,manual_values,integer,clock
@@ -59,6 +59,7 @@ class ImportSteps:
         if self.opts['source']=='calendar' and not calendars:
             return self.async_show_form(step_id='no_calendar',data_schema=vol.Schema({}),last_step=False)
         if user_input is not None:
+            self.pending_source_name=user_input.get('source_display_name','').strip()[:100]
             self.opts.pop('member',None)
             self.pending_calendar=None; self.pending_download=None;self.local_receipt=None;self.local_folder=None
             if self.opts['source']=='file' and user_input.get('file'):
@@ -95,11 +96,11 @@ class ImportSteps:
             default=self.opts.get('location') if self.opts.get('location') in {c['value'] for c in calendars} else calendars[0]['value']
         else: field=str
         if self.opts['source']=='file':
-            schema={vol.Optional('location',default=default):str}
+            schema={vol.Optional('location',default=default):str,vol.Optional('source_display_name',default=getattr(self,'pending_source_name','')):str}
             if isinstance(self,AbfuhrOptions):schema[vol.Optional('delete_local',default=False)]=bool
             schema[vol.Optional('file')]=selector.FileSelector(selector.FileSelectorConfig(accept='.ics,.zip'))
             return self.async_show_form(step_id='location_file',data_schema=vol.Schema(schema),errors=errors,description_placeholders={'file_picker_start':self.opts.get('last_ics_folder','')})
-        return self.async_show_form(step_id='location_calendar',data_schema=vol.Schema({vol.Required('location',default=default):field}),errors=errors)
+        return self.async_show_form(step_id='location_calendar',data_schema=vol.Schema({vol.Required('location',default=default):field,vol.Optional('source_display_name',default=getattr(self,'pending_source_name','')):str}),errors=errors)
     async def async_step_location_calendar(self,user_input=None):return await self.async_step_location(user_input)
 
     def _favorites(self):return self.opts.get('url_favorites',{})
@@ -152,6 +153,7 @@ class ImportSteps:
             default_choice=next((str(i) for i,c in enumerate(self.discovered) if c['url']==fav.get('url') and c['member']==fav.get('member')),'0')
             default_choice=str(values.get('calendar_choice',default_choice))
             schema[vol.Optional('calendar_choice',default=default_choice)]=self._select({str(i):self._calendar_label(c)+f' ({i+1})' for i,c in enumerate(self.discovered)})
+        if step=='location_url':schema[vol.Optional('source_display_name',default=values.get('source_display_name',''))]=str
         if step=='location_url':schema[vol.Optional('save_favorite',default=bool(values.get('favorite') in self._favorites() or values.get('save_favorite',False)))]=bool
         schema[vol.Optional('share_url',default=values.get('share_url',False))]=bool
         from .url_analysis import consent_text
@@ -182,6 +184,7 @@ class ImportSteps:
             if len(self.discovered)>1:return self._favorite_schema('location_url',values,status=len(self.discovered))
         chosen=self._chosen_calendar(values)
         if chosen is None:return self._favorite_schema('location_url',values,status=len(self.discovered))
+        self.pending_source_name=values.get('source_display_name','').strip()[:100]
         self.analysis_draft=(url,values.get('share_url',False),recognition(url,self.discovered,chosen))
         self.opts['location']=chosen['url'];self.opts.pop('discovery_url',None);
         if url!=chosen['url'] and not same_calendar(url,chosen['url']):self.opts['discovery_url']=url
@@ -252,7 +255,7 @@ class ImportSteps:
         detail=error_detail(exc,language(self.hass))
         if self.opts.get('source')=='url' and isinstance(exc,ValueError) and str(exc)=='Invalid VCALENDAR':
             detail+=(' – Möglicherweise wurde der Kalender noch nicht veröffentlicht.' if language(self.hass)=='de' else ' – The calendar may not have been published yet.')
-        _LOGGER.warning('Calendar import failed: %s',detail)
+        # User-correctable import errors are reported in the dialog only.
         return self.async_show_form(step_id='import_error',data_schema=vol.Schema({}),description_placeholders={'detail':detail},last_step=False)
 
     async def async_step_import_error(self,user_input=None):
@@ -264,7 +267,7 @@ class ImportSteps:
         return self.async_show_form(step_id='member',data_schema=vol.Schema({vol.Required('member'):vol.In(self.members)}))
 
     async def async_step_mapping(self,user_input=None):
-        mappings=self.opts.setdefault('mappings',{}); rules=self.opts.get('rules',[])
+        mappings={**shared_mappings(self.opts),**self.opts.get('mappings',{})}; self.opts['mappings']=mappings; rules=self.opts.get('rules',[])
         key=find_source(self.opts,self.opts['source'],self.opts.get('location',''),self.opts.get('member'))
         for k,v in self.opts.get('sources',{}).get(key,{}).get('mappings',{}).items():mappings.setdefault(k,v)
         unique={norm(e['title']):e for e in self.events}; pending=[(k,e) for k,e in sorted(unique.items()) if k not in mappings]
@@ -280,6 +283,9 @@ class ImportSteps:
                     v='custom_'+hashlib.sha256(k.encode()).hexdigest()[:10]
                     self.opts.setdefault('types',{})[v]={'name':e['title'][:100],'default_name':e['title'][:100],'color':'#78909c'}
                 mappings[k]=None if v=='__ignore__' else v
+                self.opts.setdefault('title_mappings',shared_mappings(self.opts))[k]=mappings[k]
+                for src in self.opts.get('sources',{}).values():
+                    if k in src.get('mappings',{}):src['mappings'][k]=mappings[k]
             self.opts['mappings']=mappings
             return await self.async_step_mapping()
         schema={}
@@ -308,12 +314,24 @@ class ImportSteps:
         self.opts['snapshot']=deepcopy(self.opts.get('sources',{}).get(key,{}).get('snapshot',[]))
         old=self.opts.get('snapshot',[]); historic=[e for e in old if e['date']<today.isoformat()]; existing=[e for e in future(old,today) if self.opts.get('mappings',{}).get(norm(e['title']),'__unmapped__') is not None]
         _,counts=combine(existing,current,self.opts,True)
+        choices={}
+        if isinstance(self,AbfuhrOptions) and key is None and current:
+            previous=getattr(self,'previous_active',active_id(self.opts))
+            selected=active_ids(self.opts) if 'active_source_ids' in self.opts else [previous]
+            groups=self._central_groups(selected)
+            choices={'area:'+g['id']:g['name'] for g in groups}
+        area=(user_input or {}).get('import_area','none')
+        if area!='none' and (not isinstance(area,str) or area not in choices):
+            result=await self.async_step_preview()
+            result['errors']={'base':'invalid_input'}
+            return result
         if user_input is not None:
             if not confirmed('preview',language(self.hass),user_input):return await self.async_step_preview()
             if getattr(self,'preview_day',today)!=today:return await self.async_step_preview()
             if isinstance(self,AbfuhrOptions):
                 rt=self.config_entry.runtime_data
                 async with rt.lock:await self._backup('before_import',rt.options)
+            original=deepcopy(self.opts)
             managed_path=None
             if getattr(self,'pending_calendar',None) is not None:
                 self.opts['location']=await self.hass.async_add_executor_job(persist_calendar,data_path(self.hass,'calendars'),self.pending_calendar)
@@ -333,11 +351,36 @@ class ImportSteps:
                     if enabled and token:claim_analysis(self.hass,token,address)
                     set_consent(self.opts,address,enabled,result)
                 self.analysis_draft=None
+            from .sources import source_id
+            key=source_id(self.opts,self.opts['source'],self.opts['location'],self.opts.get('member'))
+            name=getattr(self,'pending_source_name','')
+            if name:
+                self.opts.setdefault('source_display_names',{})[key]=name
             self.opts=commit_source(self.opts,self.opts['source'],getattr(self,'previous_active',None))
+            if area!='none':
+                from .source_switch import update_switch,validate_groups
+                group=next(g for g in groups if 'area:'+g['id']==area)
+                group['sources'].append(key)
+                validate_groups(groups,self.opts['sources'])
+                update_switch(self.opts,{'groups':groups})
+                # Keep the existing area representative and the primary source.
+                selected=[k for k in selected if k in self.opts['sources']]
+                if not any(k in selected for k in group['sources']):
+                    selected.append(group['active'])
+                self.opts=select_active(self.opts,selected)
             if isinstance(self,AbfuhrOptions):
                 receipt=getattr(self,'local_receipt',None)
                 self.local_receipt=None # consume consent exactly once, never on a later retry
-                result=await self._save_and_return('source_menu')
+                result=await self._save_and_return('source_menu',commit_projection=False)
+                if result.get('errors'):
+                    self.opts=original
+                    return result
+                if original['source']=='calendar':
+                    # Bridge the time until HA reloads the newly added live calendar.
+                    # Never persist a snapshot for a live HA source.
+                    if not hasattr(self,'_imported_live'):
+                        self._imported_live={}
+                    self._imported_live[key]=current
                 if receipt and result.get('type')=='menu' and not result.get('errors'):
                     # Only after successful option commit and a durable recovery copy.
                     await self._complete_local_cleanup(receipt,managed_path,counts['new'])
@@ -354,7 +397,13 @@ class ImportSteps:
             from datetime import date
             day=date.fromisoformat(value)
             return day.strftime('%d.%m.%Y' if idx==0 else '%Y-%m-%d')
-        return self.async_show_form(step_id='preview',data_schema=vol.Schema({vol.Required('confirm',default=False):bool,vol.Optional('ignore_existing',default=True):bool}),description_placeholders={'count':str(len(dates)),'first':display_date(dates[0]) if dates else '–','last':display_date(dates[-1]) if dates else '–','types':summary,'new':str(counts['new']),'existing':str(counts['existing']),'changed':str(counts['changed']),'past':str(getattr(self,'ignored_past',0)+len(self.events)-len(candidates))})
+        schema={}
+        if choices:
+            options={'none':'Keine Zuordnung' if idx==0 else 'No assignment',**choices}
+            schema[vol.Optional('import_area',default='none')]=self._select(options)
+        schema.update({vol.Required('confirm',default=False):bool})
+        schema[vol.Optional('ignore_existing',default=True)]=bool
+        return self.async_show_form(step_id='preview',data_schema=vol.Schema(schema),description_placeholders={'count':str(len(dates)),'first':display_date(dates[0]) if dates else '–','last':display_date(dates[-1]) if dates else '–','types':summary,'new':str(counts['new']),'existing':str(counts['existing']),'changed':str(counts['changed']),'past':str(getattr(self,'ignored_past',0)+len(self.events)-len(candidates))})
 
 @install_navigation
 class AbfuhrConfigFlow(ImportSteps,config_entries.ConfigFlow,domain=DOMAIN):
@@ -397,11 +446,11 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
             return False
         return True
 
-    async def _save_and_return(self,parent):
+    async def _save_and_return(self,parent,*,commit_projection=True):
         """Commit settings before returning to the owning menu, keeping drafts coherent."""
         manager=getattr(self.hass,'config_entries',None)
-        if manager is None:return self._finish_import()
-        if self.opts.get('source') in KINDS and self.opts.get('location'):
+        if manager is None:return self._finish_import() if commit_projection else self.async_create_entry(title='',data=self.opts)
+        if commit_projection and self.opts.get('source') in KINDS and self.opts.get('location'):
             self.opts=commit_source(self.opts,self.opts['source'],active_id(self.opts))
         try:
             manager.async_update_entry(self.config_entry,options=deepcopy(self.opts))
@@ -414,7 +463,90 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
             frame['state']['opts']=deepcopy(self.opts)
         return await getattr(self,'async_step_'+parent)()
     async def async_step_source_menu(self,user_input=None):
-        return self.async_show_menu(step_id='source_menu',menu_options=['source_calendar','source_file','source_url','auto_update']+(['analysis_revoke'] if self.opts.get(CONSENT) else [])+['source_active','source_switch','source_preview','favorites'])
+        return self.async_show_menu(step_id='source_menu',menu_options=['source_calendar','source_file','source_url','auto_update']+(['analysis_revoke'] if self.opts.get(CONSENT) else [])+['data_sources','source_active','source_preview','favorites'])
+    async def async_step_data_sources(self,user_input=None):
+        self.delete_source_key=None
+        return self.async_show_menu(step_id='data_sources',menu_options=['source_manage','source_delete'])
+
+    async def async_step_source_delete(self,user_input=None):
+        from .source_delete import deletable
+        self.delete_source_key=None
+        labels={key:label for key,label in self._source_labels().items() if deletable(self.opts,key)}
+        if not labels:
+            if user_input is not None:return await self.async_step_data_sources()
+            return self.async_show_form(step_id='source_delete_empty',data_schema=vol.Schema({}))
+        if user_input is not None:
+            key=user_input.get('source_id')
+            if isinstance(key,str) and key in labels:
+                self.delete_source_key=key
+                self.delete_entry_snapshot=deepcopy(dict(self.config_entry.options))
+                return await self.async_step_source_delete_confirm()
+        return self.async_show_form(step_id='source_delete',data_schema=vol.Schema({
+            vol.Required('source_id'):self._select(labels)}),errors={'base':'invalid_input'} if user_input is not None else {})
+
+    async def async_step_source_delete_empty(self,user_input=None):
+        return await self.async_step_data_sources()
+
+    async def async_step_source_delete_confirm(self,user_input=None):
+        from .source_delete import deletable,commit
+        key=getattr(self,'delete_source_key',None)
+        if not deletable(self.opts,key):
+            return await self.async_step_source_delete()
+        if confirmed('source_delete_confirm',language(self.hass),user_input):
+            rt=self.config_entry.runtime_data
+            try:
+                async with rt.lock:
+                    current=relocate_options(self.hass,migrate(entry_options(dict(self.config_entry.data),dict(self.config_entry.options))))
+                    if (dict(self.config_entry.options)!=self.delete_entry_snapshot or
+                        not deletable(current,key) or current!=self.opts or getattr(rt,'closed',False)):
+                        self.opts=current
+                        result=await self.async_step_source_delete()
+                        result['errors']={'base':'source_changed'}
+                        return result
+                    await commit(self,rt,current,key,dt_util.now())
+            except Exception as exc:
+                _LOGGER.warning('Source deletion failed (%s)',type(exc).__name__)
+                result=await self.async_step_source_delete()
+                result['errors']={'base':'save_failed'}
+                return result
+            getattr(self,'_imported_live',{}).pop(key,None)
+            for frame in getattr(self,'_ail_frames',[]):
+                frame['state']['opts']=deepcopy(self.opts)
+            return await self.async_step_data_sources()
+        return self.async_show_form(step_id='source_delete_confirm',
+            data_schema=vol.Schema({vol.Required('confirm',default=False):bool}),
+            description_placeholders={'source_name':self._source_labels()[key]})
+
+    async def async_step_source_manage(self,user_input=None):
+        labels=self._source_labels()
+        if user_input is not None and user_input.get('source_id') in labels:
+            self.selected_source_name_id=user_input['source_id']
+            return await self.async_step_source_rename()
+        if not labels:return await self.async_step_empty_list()
+        return self.async_show_form(step_id='source_manage',data_schema=vol.Schema({vol.Required('source_id'):self._select(labels)}),errors={'base':'invalid_input'} if user_input is not None else {})
+    async def async_step_source_rename(self,user_input=None):
+        key=getattr(self,'selected_source_name_id',None)
+        if key not in self._source_labels():return await self.async_step_source_manage()
+        if user_input is not None:
+            name=user_input.get('source_display_name','').strip()
+            if len(name)<=100:
+                rt=getattr(self.config_entry,'runtime_data',None)
+                manager=getattr(self.hass,'config_entries',None)
+                def apply_name():
+                    names=self.opts.setdefault('source_display_names',{})
+                    if name:names[key]=name
+                    else:names.pop(key,None)
+                if manager is not None and rt is not None:
+                    async with rt.lock:
+                        # Merge only the name into the latest persisted data; a calendar
+                        # may have refreshed while the rename dialog was open.
+                        self.opts=relocate_options(self.hass,migrate(entry_options(dict(self.config_entry.data),dict(self.config_entry.options))))
+                        if key not in self._source_labels():return await self.async_step_source_manage()
+                        apply_name()
+                        return await self._save_and_return('data_sources',commit_projection=False)
+                apply_name()
+                return await self._save_and_return('data_sources',commit_projection=False)
+        return self.async_show_form(step_id='source_rename',data_schema=vol.Schema({vol.Optional('source_display_name',default=self.opts.get('source_display_names',{}).get(key,'')):str}),description_placeholders={'source_name':self._source_labels()[key]},errors={'base':'invalid_input'} if user_input is not None else {})
     async def async_step_analysis_revoke(self,user_input=None):
         if confirmed('analysis_revoke',language(self.hass),user_input):
             async with self.config_entry.runtime_data.lock:await self._backup('before_delete')
@@ -443,26 +575,66 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         update_switch(target,fields)
         return None
 
+    def _central_groups(self, selected):
+        """Use the same explicit and legacy areas in management and import."""
+        groups=deepcopy(self.opts.get('source_switch',{}).get('groups',[]))
+        assigned={k for group in groups for k in group['sources']}
+        labels=self._source_labels()
+        for key in selected:
+            if key in labels and key not in assigned:
+                gid='legacy_'+key
+                while any(g['id']==gid for g in groups):
+                    gid+='_'
+                groups.append({'id':gid,'name':labels[key][:100],'sources':[key],'active':key})
+        return groups
+
     def _switch_form(self, step, draft=None, error=None):
         import json
-        fields={}
+        from .source_switch import switch_settings
+        cfg=switch_settings(self.opts)
+        rt=getattr(getattr(self,'config_entry',None),'runtime_data',None)
+        models=getattr(rt,'source_models',{})
+        labels=self._source_labels()
+        counts={k:sum(1 for r in v.get('upcoming',[]) if r.get('days',-1)>=0 and not r.get('manual_id')) for k,v in models.items()}
+        # A missing runtime model is not evidence that an imported snapshot is empty.
+        for k,src in migrate(self.opts)['sources'].items():
+            if k not in counts:
+                counts[k]=len({(e['date'],e['title']) for e in getattr(self,'_imported_live',{}).get(k,src.get('snapshot',[])) if e['date']>=dt_util.now().date().isoformat()})
+        occurrences={k:sorted({r['id'] for r in v.get('upcoming',[]) if r.get('days',-1)>=0 and not r.get('manual_id') and not r.get('unmapped') and r.get('id')}) for k,v in models.items()}
+        for k,src in migrate(self.opts)['sources'].items():
+            if k not in occurrences:
+                target=project(migrate(self.opts),k)
+                occurrences[k]=sorted({f'{types[0]}:{e["date"]}' for e in getattr(self,'_imported_live',{}).get(k,src.get('snapshot',[])) if e['date']>=dt_util.now().date().isoformat() for types in [classify(e,target.get('mappings',{}),target.get('rules',[]))] if len(types)==1})
+        manual_counts={g['id']:sum(1 for v in self.opts.get('manual_collections',{}).values() if v.get('area_id')==g['id'] and v.get('date','')>=dt_util.now().date().isoformat()) for g in cfg.get('groups',[])}
+        placeholders={'group_sources':json.dumps(labels,ensure_ascii=False),'group_counts':json.dumps(counts),'group_occurrences':json.dumps(occurrences),'group_manual_counts':json.dumps(manual_counts)}
         if step=='source_active':
-            choices=self._source_labels()
-            current=[key for key in active_ids(self.opts) if key in choices]
-            raw=(draft or {}).get('active_source',current)
-            selected=[raw] if isinstance(raw,str) else raw if isinstance(raw,list) else current
-            fields[vol.Required('active_source',default=[k for k in selected if isinstance(k,str) and k in choices])]=self._select(choices,True)
-        fields.update(self._switch_fields(draft))
-        return self.async_show_form(step_id=step,data_schema=vol.Schema(fields),errors={'base':error} if error else {},description_placeholders={'group_sources':json.dumps(self._source_labels(),ensure_ascii=False)})
+            current=self._central_groups(active_ids(self.opts))
+            raw=(draft or {}).get('groups',current)
+            fields={vol.Optional('groups',default=raw if isinstance(raw,str) else json.dumps(raw,ensure_ascii=False)):selector.TextSelector(),**self._channel_schema({**cfg,**(draft or {})})}
+            placeholders.update(central_areas='1',group_url_sources=json.dumps([k for k,v in migrate(self.opts)['sources'].items() if source_kind(k,v)=='url']),group_url_default='1' if self.opts.get('auto_update',{}).get('enabled') else '0')
+        else:fields=self._switch_fields(draft)
+        return self.async_show_form(step_id=step,data_schema=vol.Schema(fields),errors={'base':error} if error else {},description_placeholders=placeholders)
 
     async def _save_switch_form(self, step, user_input):
         """Apply both forms atomically; the active-list form also edits the selection."""
         try:
             target=deepcopy(self.opts)
+            central=step=='source_active' and 'active_source' not in user_input
+            if central:user_input={**user_input,'enabled':True}
             error=self._apply_switch(target,user_input)
             if error:return self._switch_form(step,user_input,error)
             current=active_ids(self.opts)
-            if step=='source_active':
+            if central:
+                groups=target['source_switch'].get('groups',[])
+                kept={g['id'] for g in groups}
+                if any(v.get('area_id') and v['area_id'] not in kept for v in target.get('manual_collections',{}).values()):return self._switch_form(step,user_input,'area_has_manual')
+                selected=[g['active'] for g in groups]
+                # Preserve the old primary if it is still a member of its area.
+                primary=active_id(self.opts)
+                if primary in selected:selected=[primary]+[k for k in selected if k!=primary]
+                if not selected:return self._switch_form(step,user_input,'invalid_input')
+                # Explicit area URL settings do not rewrite unrelated global defaults.
+            elif step=='source_active':
                 raw=user_input.get('active_source',[])
                 selected=[raw] if isinstance(raw,str) else raw
             else:
@@ -480,9 +652,14 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
                 target=select_active(target,selected)
             for key in selected:
                 item=project(target,key)
-                if item['source']=='calendar' and key not in current:
+                if item['source']=='calendar' and key not in current and not central:
                     try:await load(self.hass,item)
                     except Exception:return self._switch_form(step,user_input,'source_unavailable')
+            if central and target.get('source_switch',{}).get('groups')!=self.opts.get('source_switch',{}).get('groups'):
+                rt=self.config_entry.runtime_data
+                try:
+                    async with rt.lock:await self._backup('before_source_switch')
+                except Exception:return self._switch_form(step,user_input,'save_failed')
             self.opts=target
             return await self._save_and_return('source_menu')
         except (ValueError,TypeError):return self._switch_form(step,user_input,'invalid_input')
@@ -490,7 +667,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
     async def async_step_source_switch(self,user_input=None):
         return self._switch_form('source_switch') if user_input is None else await self._save_switch_form('source_switch',user_input)
     async def _choose_source(self,kind):
-        self.previous_active=active_id(self.opts) if self.opts.get('location') else None;self.pending_calendar=None;self.pending_download=None;self.checked_url=None;self.favorite_import=None;self.analysis_draft=None;self.analysis_token=None;self.local_receipt=None;self.local_folder=None
+        self.previous_active=active_id(self.opts) if self.opts.get('location') else None;self.pending_calendar=None;self.pending_download=None;self.checked_url=None;self.favorite_import=None;self.analysis_draft=None;self.analysis_token=None;self.local_receipt=None;self.local_folder=None;self.pending_source_name=''
         self.opts=project(migrate(self.opts),kind)
         self.opts.update(location='',member=None,snapshot=[],mappings={});self.opts.pop('discovery_url',None)
         # Never inherit assignments from a different calendar. Existing target mappings load after validation.
@@ -556,26 +733,35 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         for key,fav in favorites.items():
             if find_source(self.opts,'url',fav['url'],fav.get('member')) is None:
                 choices['favorite:'+key]=fav['name']+(' (nicht importiert)' if language(self.hass)=='de' else ' (not imported)')
-        values=user_input or {}; selected=values.get('preview_source',''); days=values.get('preview_period','7')
+        runtime=getattr(getattr(self,'config_entry',None),'runtime_data',None);groups=getattr(runtime,'source_models',{});lang=language(self.hass)
+        if groups:
+            choices={'__active__':('Zentraler Abfuhrkalender' if lang=='de' else 'Central waste collection calendar'),**{k:v['label'] for k,v in groups.items() if v.get('is_group')},**choices}
+        values=user_input or {}; selected=values.get('preview_source','__active__' if groups else ''); days=values.get('preview_period','7')
         schema=vol.Schema({vol.Required('preview_source',default=selected):self._select({'':('Bitte auswählen' if language(self.hass)=='de' else 'Please select'),**choices}),vol.Required('preview_period',default=days):self._select({str(n):str(n)+(' Tage' if language(self.hass)=='de' else ' days') for n in (7,14,30,60,90)})})
         rows=[]; errors={}; lang=language(self.hass)
         if selected in choices and days in ('7','14','30','60','90'):
             try:
-                if selected.startswith('favorite:'):
-                    fav=favorites[selected.split(':',1)[1]]; target={**self.opts,'source':'url','location':fav['url'],'member':fav.get('member'),'mappings':{}}
-                    events,_=await load(self.hass,target)
-                elif selected=='__manual__':
-                    from .schedule_rules import manual_events
-                    target={**self.opts,'mappings':{}};events=manual_events(target)
+                group=({'available':runtime.active_available,'upcoming':runtime.data['upcoming']} if selected=='__active__' and runtime else groups.get(selected))
+                target=self.opts
+                if group and group.get('available'):
+                    data={'upcoming':group['upcoming']}
                 else:
-                    target=project(self.opts,selected)
-                    if target['source']=='calendar':events,_=await load(self.hass,target)
-                    else:events=target.get('snapshot',[])
-                runtime=getattr(getattr(self,'config_entry',None),'runtime_data',None);groups=getattr(runtime,'source_models',{});group=groups.get(selected)
-                data,_=model(events,dt_util.now(),target,{},lang,allow_assume=True)
-                if group and group.get('available'):data={'upcoming':group['upcoming']}
+                    if selected=='__active__' or selected.startswith('area:'):
+                        if group and not group.get('available'):raise ValueError('Selected collection area unavailable')
+                        events=[]
+                    elif selected.startswith('favorite:'):
+                        fav=favorites[selected.split(':',1)[1]]; target={**self.opts,'source':'url','location':fav['url'],'member':fav.get('member'),'mappings':{}}
+                        events,_=await load(self.hass,target)
+                    elif selected=='__manual__':
+                        from .schedule_rules import manual_events
+                        target={**self.opts,'mappings':{}};events=manual_events(target)
+                    else:
+                        target=project(self.opts,selected)
+                        if target['source']=='calendar':events,_=await load(self.hass,target)
+                        else:events=target.get('snapshot',[])
+                    data,_=model(events,dt_util.now(),target,{},lang,allow_assume=True)
                 from .auto_update import url_update_mode
-                # The preview uses the full source's remaining count, not the chosen display period.
+                # The same card renderer applies the requested display period; pass the full pending schedule and verified supply counts.
                 pending=data['upcoming'];counts=remaining_counts(pending)
                 mode=url_update_mode(migrate(self.opts),selected)
                 if selected.startswith('favorite:'):
@@ -584,10 +770,13 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
                     try:
                         validate_url(target['location']);cfg=self.opts.get('auto_update',{});mode=(2 if cfg.get('auto_import') else 1) if cfg.get('enabled') else 0
                     except (ValueError,TypeError):pass
-                rows=[{**x,'remaining_count':counts.get(x['type'],0),'url_update_mode':mode} for x in pending if 0<=x['days']<int(days)]
+                # Live source models carry the verified switch status. A direct preview
+                # without runtime evidence must not imply a verified replacement.
+                unverified=not (group and group.get('available')) and self.opts.get('source_switch',{}).get('enabled',False) and selected!='__manual__'
+                rows=[{**x,'remaining_count':x.get('remaining_count',counts.get(x['type'],0)),'source_supply':x.get('source_supply',([{'id':selected,'name':groups.get(selected,{}).get('short_name',choices[selected]),'count':counts.get(x['type'],0)}] if counts.get(x['type'],0)>0 and not x.get('manual_id') else [])),'url_update_mode':x.get('url_update_mode',mode),**({'source_switch_status':'unavailable','source_switch_ready':False} if unverified else {})} for x in pending if x.get('date') and isinstance(x.get('days'),int)]
                 rows.sort(key=lambda x:(x['date'],x['name']))
             except Exception:errors={'base':'source_unavailable'}
-        return self.async_show_form(step_id='source_preview',data_schema=schema,errors=errors,description_placeholders={'preview_rows':json.dumps(rows,ensure_ascii=False),'preview_status_icons':json.dumps(status_settings(self.opts)),'preview_dashboard':json.dumps(dashboard_defaults(self.opts,'preview')),'preview_selected':selected,'preview_period':days,'preview_ready': '1' if selected in choices and days in ('7','14','30','60','90') and not errors else '0','preview_message':('Keine Abholtermine im Zeitraum.' if lang=='de' else 'No collections in this period.') if selected and not rows and not errors else ''})
+        return self.async_show_form(step_id='source_preview',data_schema=schema,errors=errors,description_placeholders={'preview_rows':json.dumps(rows,ensure_ascii=False),'preview_status_icons':json.dumps(status_settings(self.opts)),'preview_dashboard':json.dumps(dashboard_defaults(self.opts,'preview')),'preview_selected':selected,'preview_source_label':groups.get(selected,{}).get('short_name',choices.get(selected,'')),'preview_period':days,'preview_ready': '1' if selected in choices and days in ('7','14','30','60','90') and not errors else '0','preview_message':('Keine Abholtermine im Zeitraum.' if lang=='de' else 'No collections in this period.') if selected and not rows and not errors else ''})
 
     async def async_step_source_active(self,user_input=None):
         if not self._source_labels():return await self.async_step_empty_list()
@@ -704,12 +893,16 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
             return self._finish_import()
         return self.async_show_form(step_id='image_delete_confirm',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}),description_placeholders={'name':', '.join(choices[x] for x in urls),'image':url})
     async def async_step_dashboard(self,user_input=None):
-        return self.async_show_menu(step_id='dashboard',menu_options=['dashboard_view','dashboard_minimal','dashboard_compact','dashboard_preview','status_icons'])
+        return self.async_show_menu(step_id='dashboard',menu_options=['dashboard_view','status_icons','dashboard_minimal','dashboard_compact','dashboard_preview'])
     async def async_step_status_icons(self,user_input=None):
         if user_input is not None:
-            self.opts['status_icons']=dict(user_input);return await self._save_and_return('dashboard')
+            self.opts['status_icons']={k:v for k,v in user_input.items() if k in ('show_warning','warning_limit','show_clock')};return await self._save_and_return('dashboard')
         o=status_settings(self.opts)
-        return self.async_show_form(step_id='status_icons',data_schema=vol.Schema({vol.Required('show_warning',default=o['show_warning']):bool,vol.Required('warning_limit',default=o['warning_limit']):self._number(1,365),vol.Required('show_update',default=o['show_update']):bool}))
+        return self.async_show_form(step_id='status_icons',data_schema=vol.Schema({
+            vol.Required('show_clock',default=o['show_clock']):bool,
+            vol.Required('show_warning',default=o['show_warning']):bool,
+            vol.Required('warning_limit',default=o['warning_limit']):self._number(1,365),
+        }))
     async def async_step_dashboard_view(self,user_input=None):
         import json
         modes=('minimal','compact','preview');de=language(self.hass)=='de'
@@ -743,7 +936,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
             elif k=='sort_direction':schema[vol.Required(k,default=v)]=self._select({'asc':'Aufsteigend' if language(self.hass)=='de' else 'Ascending','desc':'Absteigend' if language(self.hass)=='de' else 'Descending'})
             else:schema[vol.Required(k,default=v)]=bool
         if mode=='compact':schema[vol.Optional('order',default=self.opts.get('dashboard_defaults',{}).get(mode,{}).get('order',list(self._names())) )]=self._select(self._names(),True)
-        return self.async_show_form(step_id=f'dashboard_{mode}',data_schema=vol.Schema(schema))
+        return self.async_show_form(step_id=f'dashboard_{mode}',data_schema=vol.Schema(schema),description_placeholders={'card_format':__import__('json').dumps({'size':values['size'],'image_position':values['image_position']})})
     async def async_step_dashboard_minimal(self,user_input=None):return await self._dashboard('minimal',user_input)
     async def async_step_dashboard_compact(self,user_input=None):return await self._dashboard('compact',user_input)
     async def async_step_dashboard_preview(self,user_input=None):return await self._dashboard('preview',user_input)
@@ -796,10 +989,12 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
     def _assignment_events(self):
         events=list(self.opts.get('snapshot',[]))
         for source in self.opts.get('sources',{}).values():events.extend(source.get('snapshot',[]))
-        events.extend(getattr(getattr(self.config_entry,'runtime_data',None),'events',[]))
+        rt=getattr(self.config_entry,'runtime_data',None)
+        events.extend(getattr(rt,'events',[]))
+        for cached in getattr(rt,'calendar_cache',{}).values():events.extend(cached)
         return {norm(e['title']):e for e in events if e.get('title')}
     def _assignment_maps(self):
-        return [self.opts.get('mappings',{}),*(source.get('mappings',{}) for source in self.opts.get('sources',{}).values())]
+        return [self.opts.setdefault('title_mappings',shared_mappings(self.opts)),self.opts.get('mappings',{}),*(source.get('mappings',{}) for source in self.opts.get('sources',{}).values())]
     def _assignment_entries(self,kind):
         events=self._assignment_events();entries={}
         for mapping in self._assignment_maps():
@@ -808,6 +1003,33 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         for i,r in enumerate(self.opts.get('rules',[])):
             if r.get('type')==kind:entries['r:'+str(i)]=r['pattern']
         return entries
+    def _assignment_source_rows(self,entries):
+        """Show actual source provenance without narrowing global assignments."""
+        from .engine import match
+        rt=getattr(self.config_entry,'runtime_data',None)
+        cache=getattr(rt,'calendar_cache',{}) or {}
+        primary=active_id(self.opts)
+        labels=self._source_labels()
+        sources=self.opts.get('sources',{})
+        events={}
+        for sid in labels:
+            src=sources[sid]
+            rows=list(src.get('snapshot',[]))
+            if source_kind(sid,src)=='calendar':rows.extend(cache.get(src.get('location'),[]))
+            if sid==primary:
+                rows.extend(self.opts.get('snapshot',[]))
+                if active_id(getattr(rt,'options',{}) or {})==sid:
+                    rows.extend(getattr(rt,'events',[]) or [])
+            events[sid]=rows
+        result=[]
+        for key,title in entries.items():
+            rule=self.opts.get('rules',[])[int(key[2:])] if key.startswith('r:') else None
+            def matches(e):
+                if rule is not None:return match(rule['pattern'],e.get(rule.get('field','title'),'') or '',rule.get('exact',False))
+                return norm(e.get('title',''))==key[2:]
+            origins=[{'kind':source_kind(sid,sources[sid]),'label':labels[sid]} for sid,rows in events.items() if any(matches(e) for e in rows)]
+            result.append({'id':key,'title':title,'kind':'rule' if rule is not None else 'title','sources':origins})
+        return result
     async def async_step_rules_menu(self,user_input=None):
         import json
         names=self._names();de=language(self.hass)=='de'
@@ -823,14 +1045,19 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         kind=self.assignment_type;entries=self._assignment_entries(kind);de=language(self.hass)=='de'
         if not entries:
             self.assignment_entry='__add__';return await self.async_step_rules()
-        choices={'__add__':'Zuordnung hinzufügen' if de else 'Add assignment',**entries}
+        import json
+        rows=self._assignment_source_rows(entries)
+        def caption(row):
+            sources=' / '.join(s['label'] for s in row['sources'])
+            return row['title']+' — '+(sources or ('Keine Quelle nachweisbar' if de else 'No known source'))
+        choices={'__add__':'Zuordnung hinzufügen' if de else 'Add assignment',**{row['id']:caption(row) for row in rows}}
         if user_input is not None:
             self.assignment_entry=user_input['assignment_entry']
             if self.assignment_entry=='__add__':return await self.async_step_rules()
             if self.assignment_entry in entries:
                 if user_input.get('assignment_action')=='delete':return await self.async_step_assignment_delete()
                 return await self.async_step_rules()
-        return self.async_show_form(step_id='rules_group',data_schema=vol.Schema({vol.Required('assignment_entry',default='__add__'):self._select(choices),vol.Required('assignment_action',default='edit'):self._select({'edit':'Bearbeiten' if de else 'Edit','delete':'Löschen' if de else 'Delete'})}),description_placeholders={'waste_name':self._names()[kind],'terms':', '.join(entries.values()) or ('Keine eigenen Zuordnungen' if de else 'No custom assignments')})
+        return self.async_show_form(step_id='rules_group',data_schema=vol.Schema({vol.Required('assignment_entry',default='__add__'):self._select(choices),vol.Required('assignment_action',default='edit'):self._select({'edit':'Bearbeiten' if de else 'Edit','delete':'Löschen' if de else 'Delete'})}),description_placeholders={'waste_name':self._names()[kind],'terms':', '.join(entries.values()) or ('Keine eigenen Zuordnungen' if de else 'No custom assignments'),'assignment_sources':json.dumps(rows,ensure_ascii=False)})
     async def async_step_rules_add(self,user_input=None):
         return await self.async_step_rules(user_input)
     async def async_step_rules(self,user_input=None):
@@ -878,10 +1105,14 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         return self.async_show_form(step_id='assignment_delete',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}))
     async def async_step_rules_unmapped(self,user_input=None):
         events=self._assignment_events();maps=self._assignment_maps();rules=self.opts.get('rules',[])
-        pending={k:e for k,e in events.items() if not any(k in m for m in maps) and len(classify(e,{},rules))!=1}
+        pending={k:e for k,e in events.items() if (len({m[k] for m in maps if k in m})>1 and k not in self.opts.get('title_mappings',{})) or (not any(k in m for m in maps) and len(classify(e,{},rules))!=1)}
         if not pending:return await self.async_step_empty_list()
         if user_input is not None:
-            k=user_input['calendar_name'];kind=user_input['type'];self.opts.setdefault('rules',[]).append({'pattern':pending[k]['title'],'exact':True,'field':'title','type':kind})
+            k=user_input['calendar_name'];kind=user_input['type']
+            for m in maps:
+                if k in m:m[k]=kind
+            self.opts.setdefault('title_mappings',{})[k]=kind
+            self.opts.setdefault('rules',[]).append({'pattern':pending[k]['title'],'exact':True,'field':'title','type':kind})
             return await self._save_and_return('rules_menu')
         return self.async_show_form(step_id='rules_unmapped',data_schema=vol.Schema({vol.Required('calendar_name'):self._select({k:e['title'] for k,e in pending.items()}),vol.Required('type'):self._select(self._names())}))
     async def async_step_rule_remove(self,user_input=None):
@@ -898,7 +1129,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
     async def async_step_mapping_reset(self,user_input=None):
         if confirmed('mapping_reset',language(self.hass),user_input):
             async with self.config_entry.runtime_data.lock:await self._backup('before_reset')
-            self.opts['mappings']={}
+            self.opts['mappings']={};self.opts['title_mappings']={}
             for source in self.opts.get('sources',{}).values():source['mappings']={}
             return await self._save_and_return('rules_menu')
         return self.async_show_form(step_id='mapping_reset',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}))
@@ -932,12 +1163,18 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         if user_input is not None:
             try:
                 entry=manual_values(user_input,names,today)
-                if any(x['type']==entry['type'] and x['date']==entry['date'] for k,x in self.opts.get('manual_collections',{}).items() if k!=self.manual_selected):raise ValueError('Duplicate collection')
+                if user_input.get('assign_area'):
+                    area=user_input.get('area_id')
+                    if area not in {g['id'] for g in notification_areas(self.opts)}:raise ValueError('Invalid area')
+                    entry['area_id']=area
+                if any(x['type']==entry['type'] and x['date']==entry['date'] and x.get('area_id')==entry.get('area_id') for k,x in self.opts.get('manual_collections',{}).items() if k!=self.manual_selected):raise ValueError('Duplicate collection')
                 self.opts.setdefault('manual_collections',{})[self.manual_selected]=entry
                 return await self._save_and_return('manual_menu')
             except (ValueError,TypeError):errors={'base':'invalid_input'}
         date_selector=selector.DateSelector() if hasattr(selector,'DateSelector') else selector.TextSelector()
-        return self.async_show_form(step_id='manual_detail',data_schema=vol.Schema({vol.Required('type',default=v.get('type','sperrmuell')):self._select(names),vol.Required('date',default=v.get('date',today.isoformat())):date_selector,vol.Required('cutoff',default=v.get('cutoff','12:00:00')):selector.TimeSelector(),vol.Optional('note',default=v.get('note','')):selector.TextSelector(),vol.Required('reminder_enabled',default=v.get('reminder_enabled',False)):bool,vol.Required('lead',default=v.get('lead',1)):self._number(0,365),vol.Required('time',default=v.get('time','18:00:00')):selector.TimeSelector(),vol.Optional('reminder_text',default=v.get('reminder_text','')):selector.TextSelector()}),errors=errors)
+        areas={g['id']:g['name'] for g in notification_areas(self.opts)}
+        area_fields={vol.Required('assign_area',default=bool(v.get('area_id')) or (not v and len(areas)==1)):bool,vol.Optional('area_id',default=v.get('area_id',next(iter(areas)))):self._select(areas)} if areas else {}
+        return self.async_show_form(step_id='manual_detail',data_schema=vol.Schema({vol.Required('type',default=v.get('type','sperrmuell')):self._select(names),vol.Required('date',default=v.get('date',today.isoformat())):date_selector,vol.Required('cutoff',default=v.get('cutoff','12:00:00')):selector.TimeSelector(),vol.Optional('note',default=v.get('note','')):selector.TextSelector(),**area_fields,vol.Required('reminder_enabled',default=v.get('reminder_enabled',False)):bool,vol.Required('lead',default=v.get('lead',1)):self._number(0,365),vol.Required('time',default=v.get('time','18:00:00')):selector.TimeSelector(),vol.Optional('reminder_text',default=v.get('reminder_text','')):selector.TextSelector()}),errors=errors)
     async def async_step_reminders(self,user_input=None):
         return self.async_show_menu(step_id='reminders',menu_options=['warning','reminder_add','reminder_edit','reminder_delete'])
     def _number(self,minimum,maximum):
@@ -948,7 +1185,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         return {k:tr(self.hass,k) for k in (('persistent','mobile','script','event'))}
     def _notification_area_choices(self):
         de=language(self.hass)=='de'
-        return {ALL_AREAS:'Alle Datenquellen (global)' if de else 'All data sources (global)',
+        return {ALL_AREAS:'Alle Datenquellen' if de else 'All data sources',
                 **{'area:'+g['id']:g['name'] for g in notification_areas(self.opts)}}
     async def async_step_warning_area(self,user_input=None):
         choices=self._notification_area_choices()
@@ -989,7 +1226,10 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         amount,unit,repeat=warning_settings(o)
         area=getattr(self,'selected_warning_area',ALL_AREAS)
         area_fields={vol.Optional('warning_inherit',default=area not in self.opts.get('area_warnings',{})):bool} if area!=ALL_AREAS else {}
-        return self.async_show_form(step_id='warning',data_schema=vol.Schema({**area_fields,vol.Required('warning_enabled',default=o.get('warning_enabled',True)):bool,vol.Required('warning_unit',default=unit):self._select({k:tr(self.hass,k) for k in ('days','weeks','months','count')}),vol.Required('warning_amount',default=amount):vol.All(vol.Coerce(int),vol.Range(min=1,max=365)),vol.Required('warning_scope',default=o.get('warning_scope','all')):self._select({k:tr(self.hass,k) for k in ('all','per_type','both')}),**self._channel_schema(o,'warning_'),vol.Required('warning_repeat',default=repeat):self._select({k:tr(self.hass,k) for k in ('once','daily','weekly','monthly')}),vol.Required('warning_time',default=o.get('warning_time','09:00:00')):selector.TimeSelector(),vol.Required('warning_weekday',default=str(o.get('warning_weekday',0))):self._select(dict(zip(map(str,range(7)),('Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag') if language(self.hass)=='de' else ('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday')))),vol.Required('warning_monthday',default=o.get('warning_monthday',1)):self._number(1,31)}),errors=errors or {})
+        de=language(self.hass)=='de'
+        label=self._notification_area_choices().get(area,'')
+        scope=('Alle Abfuhrbereiche werden unabhängig voneinander überwacht.' if de else 'All collection areas are monitored independently.') if area==ALL_AREAS else (f'Alle zugehörigen Abfuhrtermine des Abfuhrbereichs {label} werden gemeinsam überwacht.' if de else f'All assigned collections in the collection area {label} are monitored together.')
+        return self.async_show_form(step_id='warning',description_placeholders={'monitoring_scope':scope},data_schema=vol.Schema({**area_fields,vol.Required('warning_enabled',default=o.get('warning_enabled',True)):bool,vol.Required('warning_unit',default=unit):self._select({k:tr(self.hass,k) for k in ('days','weeks','months','count')}),vol.Required('warning_amount',default=amount):vol.All(vol.Coerce(int),vol.Range(min=1,max=365)),vol.Required('warning_scope',default=o.get('warning_scope','all')):self._select({k:tr(self.hass,k) for k in ('all','per_type','both')}),**self._channel_schema(o,'warning_'),vol.Required('warning_repeat',default=repeat):self._select({k:tr(self.hass,k) for k in ('once','daily','weekly','monthly')}),vol.Required('warning_time',default=o.get('warning_time','09:00:00')):selector.TimeSelector(),vol.Required('warning_weekday',default=str(o.get('warning_weekday',0))):self._select(dict(zip(map(str,range(7)),('Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag') if language(self.hass)=='de' else ('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday')))),vol.Required('warning_monthday',default=o.get('warning_monthday',1)):self._number(1,31)}),errors=errors or {})
     def _targets(self,channel):
         if channel=='script':return {s.entity_id:s.name for s in self.hass.states.async_all('script')}
         return {'all':tr(self.hass,'all_devices'),**{f'notify.{k}':k.removeprefix('mobile_app_').replace('_',' ') for k in self.hass.services.async_services().get('notify',{}) if k.startswith('mobile_app_')}}
@@ -1003,17 +1243,18 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         return bool(c) and all(values.get(prefix+key) for ch,key in [('mobile','mobile_targets'),('script','script_targets')] if ch in c)
     async def async_step_auto_update(self,user_input=None):
         o=auto_settings(self.opts.get('auto_update',{}));de=language(self.hass)=='de';errors={}
+        area_url_enabled=any(g.get('url_auto') and any(source_kind(k,self.opts.get('sources',{}).get(k,{}))=='url' for k in g['sources']) for g in notification_areas(self.opts))
         if user_input is not None:
             try:
                 updated=auto_settings({**o,**user_input})
                 if updated['enabled'] and not (self.opts.get('url_favorites') or any(source_kind(k,v)=='url' and v.get('location') for k,v in self.opts.get('sources',{}).items())):errors={'base':'no_favorites'}
-                elif updated['enabled'] and (updated['notify_found'] or updated['notify_imported']) and not self._valid_channels(updated):errors={'base':'invalid_targets'}
+                elif (updated['enabled'] or area_url_enabled) and (updated['notify_found'] or updated['notify_imported']) and not self._valid_channels(updated):errors={'base':'invalid_targets'}
                 else:
                     self.opts['auto_update']=updated;return await self._save_and_return('source_menu')
             except (ValueError,TypeError):errors={'base':'invalid_input'}
         intervals=dict(zip(map(str,INTERVALS),('Jede Stunde','Alle 3 Stunden','Alle 6 Stunden','Alle 12 Stunden','Täglich','Alle 2 Tage','Wöchentlich') if de else ('Every hour','Every 3 hours','Every 6 hours','Every 12 hours','Daily','Every 2 days','Weekly')))
         self._auto_schema=vol.Schema({vol.Required('enabled',default=o['enabled']):bool,vol.Required('auto_import',default=o['auto_import']):bool,vol.Required('notify_found',default=o['notify_found']):bool,vol.Required('notify_imported',default=o['notify_imported']):bool,vol.Required('interval',default=str(o['interval'])):self._select(intervals),vol.Required('seasonal',default=o['seasonal']):bool,vol.Required('season_start',default=o['season_start']):selector.TextSelector(),vol.Required('season_end',default=o['season_end']):selector.TextSelector(),vol.Required('season_interval',default=str(o['season_interval'])):self._select(intervals),**self._channel_schema({**o,'channels':o.get('channels',['persistent'] if o.get('notify',True) else [])})})
-        return self.async_show_form(step_id='auto_update',data_schema=self._auto_schema,errors=errors)
+        return self.async_show_form(step_id='auto_update',data_schema=self._auto_schema,errors=errors,description_placeholders={'area_url_enabled':'1' if area_url_enabled else '0'})
     async def async_step_warning_target(self,user_input=None):
         if user_input is not None:
             return await self._commit_warning({**self.pending_warning,'warning_target':user_input['target']})
@@ -1083,7 +1324,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
             self.opts['reminders']=[r for r in reminders(self.opts) if r['id'] not in ([self.selected_reminder] if isinstance(self.selected_reminder,str) else self.selected_reminder)];return await self._save_and_return('reminders')
         return self.async_show_form(step_id='reminder_delete_confirm',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}))
     async def async_step_history(self,user_input=None):
-        return self.async_show_menu(step_id='history',menu_options=['backup_create','backup_restore','history_settings','types_reset','full_reset'],description_placeholders={'status':''})
+        return self.async_show_menu(step_id='history',menu_options=['backups','history_settings','cards_reset','types_reset','full_reset'],description_placeholders={'status':''})
     async def async_step_history_settings(self,user_input=None):
         return self.async_show_menu(step_id='history_settings',menu_options=['history_filter','history_config','replacement_select','history_delete'],description_placeholders={'status':''})
     async def async_step_history_config(self,user_input=None):
@@ -1101,7 +1342,10 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
     async def async_step_history_filter(self,user_input=None):
         if user_input is not None:
             self.history_filter=deepcopy(user_input);return await self.async_step_history_view()
-        names={'all':tr(self.hass,'all'),**self._names()};statuses={'all':tr(self.hass,'all_statuses'),**{k:tr(self.hass,k) for k in ('confirmed','assumed','missed','closed','pending_override')}}
+        names={'all':tr(self.hass,'all'),**self._names()}
+        for key,_,_ in self._history_rows():
+            k=key.split('|',1)[-1].split(':',1)[0];names.setdefault(k,k)
+        statuses={'all':tr(self.hass,'all_statuses'),**{k:tr(self.hass,k) for k in ('confirmed','assumed','missed','closed','pending_override')}}
         return self.async_show_form(step_id='history_filter',data_schema=vol.Schema({vol.Required('type',default='all'):self._select(names),vol.Required('status',default='all'):self._select(statuses)}))
     async def async_step_history_view(self,user_input=None):
         f=self.history_filter;rows=[(k,r,label) for k,r,label in self._history_rows() if (f['type']=='all' or k.split('|',1)[-1].startswith(f['type']+':')) and (f['status']=='all' or r['status']==f['status'])]
@@ -1144,6 +1388,62 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
             if await self.config_entry.runtime_data.set_missed(self.selected_missed):return self._finish_import()
             return await self.async_step_empty_list()
         return self.async_show_form(step_id='missed_close_confirm',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}))
+    async def async_step_backups(self,user_input=None):
+        self.pending_deletion = None
+        return self.async_show_menu(step_id='backups',menu_options=['backup_create','backup_restore','backup_delete'])
+
+    async def async_step_backup_delete(self,user_input=None):
+        self.pending_deletion = None
+        de = language(self.hass) == 'de'
+        folder, images, calendars = self._backup_paths()
+        errors = {}
+        try:
+            records = await self.hass.async_add_executor_job(
+                deletion_candidates, folder, self.config_entry.entry_id, images, calendars)
+        except (ValueError, OSError):
+            records = {}
+            errors['base'] = 'save_failed'
+        selected = (user_input or {}).get('backups', [])
+        if user_input is not None:
+            shown = getattr(self, 'shown_backups', {})
+            if isinstance(selected,list) and selected and all(
+                    isinstance(k,str) and k in records and shown.get(k)==records[k] for k in selected):
+                self.pending_deletion = {k:records[k] for k in selected}
+                return await self.async_step_backup_delete_confirm()
+            errors['base'] = 'backup_selection_changed'
+        self.shown_backups = records
+        choices = {k:self._backup_label(k,v) for k,v in sorted(records.items(),key=lambda x:backup_timestamp(x[1]),reverse=True)}
+        info = ('Wähle die manuellen Datensicherungen aus.' if de else 'Select manual backups.')
+        if not choices:
+            info = 'Keine manuellen Datensicherungen vorhanden.' if de else 'No manual backups available.'
+        schema = {vol.Required('backups',default=[]):self._select(choices,True)} if choices else {}
+        return self.async_show_form(step_id='backup_delete',data_schema=vol.Schema(schema),
+            description_placeholders={'info':info},errors=errors)
+
+    def _backup_label(self,key,record):
+        return f"{backup_date(record,language(self.hass))} · {key.removeprefix('manual:')} · {record['size']} Bytes"
+
+    async def async_step_backup_delete_confirm(self,user_input=None):
+        selected = getattr(self,'pending_deletion',None)
+        if not selected:
+            return await self.async_step_backup_delete()
+        if confirmed('backup_delete_confirm',language(self.hass),user_input):
+            folder, images, calendars = self._backup_paths()
+            self.pending_deletion = None
+            try:
+                async with self.config_entry.runtime_data.lock:
+                    await self.hass.async_add_executor_job(delete_manual_backups,folder,
+                        self.config_entry.entry_id,images,calendars,selected)
+            except (ValueError,OSError) as exc:
+                result = await self.async_step_backup_delete()
+                result['errors'] = {'base':'backup_selection_changed' if isinstance(exc,ValueError) else 'save_failed'}
+                return result
+            return await self.async_step_backups()
+        details = '\n'.join('- '+self._backup_label(k,v) for k,v in selected.items())
+        return self.async_show_form(step_id='backup_delete_confirm',
+            data_schema=vol.Schema({vol.Required('confirm',default=False):bool}),
+            description_placeholders={'selection':details})
+
     def _backup_store(self,kind):return Store(self.hass,1,f'{DOMAIN}.{self.config_entry.entry_id}.{kind}')
     def _backup_paths(self):
         return (data_path(self.hass,'backups'),data_path(self.hass,'images'),data_path(self.hass,'calendars'))
@@ -1187,7 +1487,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
                 kinds[kind]={'date':record.get('date'),'size':await self.hass.async_add_executor_job(size)}
         return dict(sorted(kinds.items(),key=lambda item:backup_timestamp(item[1]),reverse=True))
     async def _backup(self,kind,options=None):
-        rt=self.config_entry.runtime_data; now=dt_util.now(); payload={'options':deepcopy(self.opts if options is None else options),'history':deepcopy(rt.history),'sent':deepcopy(rt.sent),'warnings':deepcopy(rt.warnings),'auto_check':deepcopy(getattr(rt,'auto_check',{})),'source_states':deepcopy(getattr(rt,'source_states',{})),'manual_history':deepcopy(getattr(rt,'manual_history',{})),'manual_sent':deepcopy(getattr(rt,'manual_sent',{})),'calendar_cache':deepcopy(getattr(rt,'calendar_cache',{})),'date':now.isoformat()}
+        rt=self.config_entry.runtime_data; now=dt_util.now(); payload={'options':deepcopy(self.opts if options is None else options),'history':deepcopy(rt.history),'sent':deepcopy(rt.sent),'warnings':deepcopy(rt.warnings),'auto_check':deepcopy(getattr(rt,'auto_check',{})),'source_states':deepcopy(getattr(rt,'source_states',{})),'manual_history':deepcopy(getattr(rt,'manual_history',{})),'manual_sent':deepcopy(getattr(rt,'manual_sent',{})),'history_observed':deepcopy(getattr(rt,'_extra_state',{}).get('history_observed',{})),'calendar_cache':deepcopy(getattr(rt,'calendar_cache',{})),'date':now.isoformat()}
         if kind=='backup':
             folder,images,calendars=self._backup_paths()
             await self.hass.async_add_executor_job(write_manual_backup,folder,self.config_entry.entry_id,now.date(),images,calendars,payload)
@@ -1207,7 +1507,7 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         def size(record):return str(record['size']) if record.get('size') is not None else '–'
         return self.async_show_form(step_id='backup_create',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}),description_placeholders={'path':str(file.path),'date':backup_date(saved,lang) if kind else no_manual,'size':size(saved),'latest_date':backup_date(last,lang) if latest else empty,'latest_size':size(last),'latest_reason':tr(self.hass,'backup' if latest=='backup' or (latest or '').startswith('manual:') else latest) if latest else '–'})
     async def async_step_backup_done(self,user_input=None):
-        if user_input is not None:return await self.async_step_history()
+        if user_input is not None:return await self.async_step_backups()
         return self.async_show_form(step_id='backup_done',data_schema=vol.Schema({}))
     async def async_step_backup_restore(self,user_input=None):
         kinds=await self._backup_records()
@@ -1223,12 +1523,14 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
                 if not saved or saved.get('date')!=kinds[selected].get('date'):
                     return await self.async_step_backup_restore()
                 await self._backup('before_restore');old=rt.history,rt.sent,rt.warnings,getattr(rt,'calendar_cache',{}),getattr(rt,'events',[]),getattr(rt,'auto_check',{}),getattr(rt,'source_states',{}),getattr(rt,'manual_history',{}),getattr(rt,'manual_sent',{}),rt.options
+                old_extra=deepcopy(getattr(rt,'_extra_state',{}))
                 try:
                     await self.hass.async_add_executor_job(self._backup_file(selected).restore_files,saved)
+                    if hasattr(rt,'_extra_state'):rt._extra_state['history_observed']=deepcopy(saved.get('history_observed',{}))
                     rt.source_states=deepcopy(saved.get('source_states',{}));rt.manual_history=deepcopy(saved.get('manual_history',{}));rt.manual_sent=deepcopy(saved.get('manual_sent',{}));rt.history=deepcopy(saved['history']);rt.sent=deepcopy(saved['sent']);rt.warnings=deepcopy(saved.get('warnings',{}));rt.auto_check=deepcopy(saved.get('auto_check',{}));rt.calendar_cache=deepcopy(saved.get('calendar_cache',{}))
                     rt.options=relocate_options(self.hass,migrate(upgrade('options',saved['options'])));rt.events=rt.calendar_cache.get(rt.options['location'],[]) if rt.options.get('source')=='calendar' else rt.options.get('snapshot',[])
                     await rt.save()
-                except Exception:rt.history,rt.sent,rt.warnings,rt.calendar_cache,rt.events,rt.auto_check,rt.source_states,rt.manual_history,rt.manual_sent,rt.options=old;raise
+                except Exception:rt.history,rt.sent,rt.warnings,rt.calendar_cache,rt.events,rt.auto_check,rt.source_states,rt.manual_history,rt.manual_sent,rt.options=old;rt._extra_state=old_extra;raise
             self.opts=relocate_options(self.hass,migrate(upgrade('options',saved['options'])));self.opts[CONSENT]=deepcopy((dict(self.config_entry.data)|dict(self.config_entry.options)).get(CONSENT,{}));self.opts[EVENTS]=deepcopy((dict(self.config_entry.data)|dict(self.config_entry.options)).get(EVENTS,{}));return self._finish_import()
         import json
         lang=language(self.hass);details={}
@@ -1252,17 +1554,56 @@ class AbfuhrOptions(ImportSteps,config_entries.OptionsFlow):
         if confirmed('history_delete',language(self.hass),user_input):
             rt=self.config_entry.runtime_data
             async with rt.lock:
-                await self._backup('before_delete');old=rt.history;old_states=deepcopy(getattr(rt,'source_states',{}));old_manual=deepcopy(getattr(rt,'manual_history',{}))
+                await self._backup('before_delete');old=rt.history;old_states=deepcopy(getattr(rt,'source_states',{}));old_manual=deepcopy(getattr(rt,'manual_history',{}));old_extra=deepcopy(getattr(rt,'_extra_state',{}))
                 def retain(history):return {k:v for k,v in history.items() if max(v['date'],v.get('replacement_date',v['date']))>=dt_util.now().date().isoformat() or v.get('status') in ('missed','pending_override')}
                 rt.history=retain(old)
                 for state in getattr(rt,'source_states',{}).values():state['history']=retain(state.get('history',{}))
                 if hasattr(rt,'manual_history'):rt.manual_history=retain(rt.manual_history)
+                if hasattr(rt,'_extra_state'):
+                    observed=rt._extra_state.get('history_observed',{})
+                    rt._extra_state['history_observed']={sid:{k:v for k,v in items.items() if v['date']>=dt_util.now().date().isoformat()} for sid,items in observed.items()}
                 try:await rt.save()
-                except Exception:rt.history=old;rt.source_states=old_states;rt.manual_history=old_manual;raise
+                except Exception:rt.history=old;rt.source_states=old_states;rt.manual_history=old_manual;rt._extra_state=old_extra;raise
             result=await self._save_and_return('history_settings')
             if result.get('type')=='menu':result['description_placeholders']={'status':('Vergangene Historieneinträge wurden gelöscht. Aktuelle Abholstatus bleiben erhalten.' if language(self.hass)=='de' else 'Past history records were deleted. Current collection statuses remain unchanged.')}
             return result
         return self.async_show_form(step_id='history_delete',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}))
+    async def async_step_cards_reset(self,user_input=None):
+        errors={}
+        if confirmed('cards_reset',language(self.hass),user_input):
+            from .card_reset import prepare,apply,rollback
+            from .local_storage import atomic_write
+            from uuid import uuid4
+            import json
+            old=deepcopy(self.opts);applied=[]
+            try:
+                # HA ConfigEntry.options is a read-only MappingProxyType, not a dict.
+                entry_before=deepcopy(dict(self.config_entry.options))
+                from homeassistant.components.lovelace.const import LOVELACE_DATA
+                from homeassistant.components.lovelace.dashboard import ConfigNotFound
+                rt=self.config_entry.runtime_data
+                async with rt.lock:
+                    plan=await prepare(self.hass.data[LOVELACE_DATA].dashboards,ConfigNotFound)
+                    await self._backup('before_cards_reset')
+                    # Dashboard snapshots are local-only and uniquely named. Retain the checkpoint even on failure.
+                    checkpoint=data_path(self.hass,'backups',self.config_entry.entry_id,'cards-reset-'+uuid4().hex+'.json')
+                    raw=json.dumps({'dashboards':[{'id':k,'config':o} for k,_,o,_ in plan]},ensure_ascii=False).encode()
+                    await self.hass.async_add_executor_job(atomic_write,checkpoint,raw)
+                    applied=await apply(plan)
+                    if self.config_entry.options!=entry_before:raise RuntimeError('Integration options changed during card reset')
+                    self.opts.update(dashboard_defaults={},preview_days=30,show_actions=False,status_icons={})
+                    self.hass.config_entries.async_update_entry(self.config_entry,options=deepcopy(self.opts))
+            except Exception as exc:
+                self.opts=old
+                try:await rollback(applied)
+                except Exception:_LOGGER.error('Card reset rollback incomplete; local checkpoint retained')
+                # A safely rolled-back reset is reported in the dialog only.
+                errors={'base':'save_failed'}
+            else:
+                for frame in getattr(self,'_ail_frames',[]):frame['state']['opts']=deepcopy(self.opts)
+                return await self.async_step_history()
+        return self.async_show_form(step_id='cards_reset',data_schema=vol.Schema({vol.Required('confirm',default=False):bool}),errors=errors)
+
     async def async_step_types_reset(self,user_input=None):
         names=self._names();fields={k:tr(self.hass,'reset_'+k) for k in ('name','color','image','cutoff','mode')}
         if user_input is not None and user_input.get('types') and user_input.get('fields'):

@@ -3,7 +3,7 @@ from .data_paths import data_path
 from copy import deepcopy
 from datetime import date,time
 from .engine import classify,norm,match
-from .sources import calendar_display_name, combine,commit_source,future,importable,migrate,project,active_id,source_kind,find_source,source_labels
+from .sources import calendar_display_name, combine,commit_source,future,importable,migrate,project,active_id,source_kind,find_source,source_labels,shared_mappings
 from .calendar_discovery import next_year_url,year_of_url,same_calendar,discover
 
 def url_update_modes(options):
@@ -19,29 +19,29 @@ def url_update_modes(options):
     sources = options.get('sources')
     if sources is None:
         sources = migrate(options)['sources']
-    if not cfg.get('enabled', False):
-        return dict.fromkeys(sources, 0)
+    global_enabled=cfg.get('enabled',False)
     enabled = 2 if cfg.get('auto_import', False) else 1
-    modes = dict.fromkeys(sources, -1)
+    modes = dict.fromkeys(sources, -1 if global_enabled else 0)
+    url_ids=set()
     for key, src in sources.items():
-        if source_kind(key, src) != 'url':
-            continue
+        if source_kind(key, src) != 'url':continue
         from .source import validate_url
-        try:
-            validate_url(src.get('location') or '')
-        except (ValueError, TypeError, AttributeError):
-            continue
-        modes[key] = enabled
-    try:
-        groups = validate_groups(options.get('source_switch', {}).get('groups', []), sources)
-    except (ValueError, TypeError):
-        groups = []
+        try:validate_url(src.get('location') or '')
+        except (ValueError,TypeError,AttributeError):continue
+        url_ids.add(key)
+        if global_enabled:modes[key]=enabled
+    try:groups=validate_groups(options.get('source_switch',{}).get('groups',[]),sources)
+    except (ValueError,TypeError):groups=[]
     for group in groups:
-        if any(modes[key] == enabled for key in group['sources']):
-            for key in group['sources']:
-                modes[key] = enabled
+        group_enabled=group.get('url_auto',global_enabled)
+        mode=(enabled if url_ids.intersection(group['sources']) else -1) if group_enabled else 0
+        for key in group['sources']:modes[key]=mode
     return modes
 
+
+def url_checks_enabled(options):
+    if options.get('auto_update',{}).get('enabled'):return True
+    return any(mode in (1,2) for mode in url_update_modes(options).values())
 
 def url_update_mode(options, source_id):
     if source_id == '__manual__':
@@ -88,12 +88,15 @@ async def check(runtime,now):
     from hashlib import sha256
     import json
     opts=runtime.options; cfg=auto_settings(opts.get('auto_update',{}));state=runtime.auto_check
-    if not cfg['enabled']:return
+    global_enabled=cfg['enabled']
+    if not url_checks_enabled(opts):return
+    cfg={**cfg,'enabled':True}
     if state.get('pending_notifications'):await deliver_pending(runtime,now)
     if not check_due(now,cfg,state.get('last_check')):return
-    current=migrate(opts);labels=source_labels(current,getattr(runtime.hass.config,'language','de') or 'de',lambda loc:calendar_display_name(runtime.hass,loc));favorites=deepcopy(opts.get('url_favorites',{}))
+    current=migrate(opts);modes=url_update_modes(current);labels=source_labels(current,getattr(runtime.hass.config,'language','de') or 'de',lambda loc:calendar_display_name(runtime.hass,loc));favorites=deepcopy(opts.get('url_favorites',{}))
     targets={}
     for key,favorite in favorites.items():
+        if favorite.get('auto_import_blocked'):continue
         if not any(same_calendar(favorite['url'],f['url']) and same_member(favorite.get('member'),f.get('member')) for f in targets.values()):targets[key]=favorite
     for sid,src in current['sources'].items():
         if source_kind(sid,src)!='url' or not src.get('location'):continue
@@ -102,7 +105,9 @@ async def check(runtime,now):
     state['last_check']=now.isoformat();await runtime.save()
     de=not getattr(runtime.hass.config,'language',None) or runtime.hass.config.language.startswith('de');today=now.date();seen=state.setdefault('announced',{});messages=[];changed=False
     for key,favorite in targets.items():
-        original=favorite['url'];sid=find_source(current,'url',original,favorite.get('member'));active=sid is not None;source=project(current,sid) if active else {**current,'mappings':{},'member':favorite.get('member')}
+        original=favorite['url'];sid=find_source(current,'url',original,favorite.get('member'));active=sid is not None
+        if (active and modes.get(sid) not in (1,2)) or (not active and not global_enabled):continue
+        source=project(current,sid) if active else {**current,'mappings':shared_mappings(current),'member':favorite.get('member')}
         root=favorite.get('discovery_url') or original
         found=await discover(runtime.hass,root)
         if root!=original and not any(same_calendar(c['url'],original) and same_member(favorite.get('member'),c['member']) for c in found):found+=await discover(runtime.hass,original)
@@ -188,7 +193,7 @@ async def check(runtime,now):
         h=runtime.hass;backup=Backup(data_path(h,'backups',runtime.entry.entry_id,'before_auto_update.json'),data_path(h,'images'),data_path(h,'calendars'))
         if (dict(runtime.entry.data)|dict(runtime.entry.options))!=opts:return
         try:
-            await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),'history':runtime.history,'sent':runtime.sent,'warnings':runtime.warnings,'auto_check':state,'source_states':getattr(runtime,'source_states',{}),'manual_history':getattr(runtime,'manual_history',{}),'manual_sent':getattr(runtime,'manual_sent',{}),'calendar_cache':runtime.calendar_cache,'date':now.isoformat()})
+            await h.async_add_executor_job(backup.write,{'options':deepcopy(opts),'history':runtime.history,'sent':runtime.sent,'warnings':runtime.warnings,'auto_check':state,'source_states':getattr(runtime,'source_states',{}),'manual_history':getattr(runtime,'manual_history',{}),'manual_sent':getattr(runtime,'manual_sent',{}),'history_observed':getattr(runtime,'_extra_state',{}).get('history_observed',{}),'calendar_cache':runtime.calendar_cache,'date':now.isoformat()})
             if (dict(runtime.entry.data)|dict(runtime.entry.options))!=opts:return
             current['url_favorites']=favorites;h.config_entries.async_update_entry(runtime.entry,options=current)
         except Exception as exc:runtime._delivery_warning('auto_check_save',exc);return
